@@ -24,6 +24,7 @@ import { computeClaimId, db, handleFirestoreError, OperationType } from '../lib/
 import type {
   AcademicConfigDoc,
   AcademicMasterPayload,
+  AdminCredentialVault,
   CalendarPayload,
   ClassMappingsPayload,
   Institute,
@@ -248,6 +249,8 @@ export async function createInstituteWithCredentials(
       )
     );
 
+    await saveAdminCredentialVault(superAdminUid, instituteId, cleanUsername, input.portalPassword);
+
     return instituteDoc;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `institutes/${instituteId}`);
@@ -300,6 +303,7 @@ export async function resetInstituteCredentials(
         portalUsername: cleanUsername,
         updatedAt: serverTimestamp(),
       });
+      await saveAdminCredentialVault(superAdminUid, institute.id, cleanUsername, newPassword);
     }
 
     return newClaimId;
@@ -417,6 +421,7 @@ export async function deleteInstituteRecord(instituteId: string): Promise<void> 
       membersSnap.docs.map((d) => deleteDoc(doc(db, 'institutes', instituteId, 'members', d.id)))
     );
 
+    await deleteDoc(doc(db, 'adminCredentialVault', instituteId)).catch(() => undefined);
     await deleteDoc(doc(db, 'institutes', instituteId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
@@ -771,6 +776,60 @@ export async function savePlatformLandingConfig(
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function saveAdminCredentialVault(
+  superAdminUid: string,
+  instituteId: string,
+  portalUsername: string,
+  portalPassword: string
+): Promise<void> {
+  const path = `adminCredentialVault/${instituteId}`;
+  const ref = doc(db, 'adminCredentialVault', instituteId);
+  const cleanUser = portalUsername.trim().toLowerCase().slice(0, 64);
+  const cleanPass = portalPassword.slice(0, 120);
+  if (cleanUser.length < 3 || cleanPass.length < 6) return;
+
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      const payload: AdminCredentialVault = {
+        instituteId,
+        portalUsername: cleanUser,
+        portalPassword: cleanPass,
+        updatedByUid: superAdminUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(ref, payload);
+      return;
+    }
+    await updateDoc(ref, {
+      portalUsername: cleanUser,
+      portalPassword: cleanPass,
+      updatedByUid: superAdminUid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function listAdminCredentialVault(): Promise<Record<string, AdminCredentialVault>> {
+  const path = 'adminCredentialVault';
+  try {
+    const snap = await getDocs(collection(db, 'adminCredentialVault'));
+    const out: Record<string, AdminCredentialVault> = {};
+    snap.docs.forEach((d) => {
+      const data = d.data() as AdminCredentialVault;
+      if (data && data.instituteId) {
+        out[data.instituteId] = data;
+      }
+    });
+    return out;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 

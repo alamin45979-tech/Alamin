@@ -591,6 +591,49 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
+    // Super-Admin-Only Credential Vault (Isolated from Institute Members)
+    // -------------------------------------------------------------------------
+    function isValidAdminCredentialVault(data) {
+      return data.keys().hasAll([
+          'instituteId', 'portalUsername', 'portalPassword',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'instituteId', 'portalUsername', 'portalPassword',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.instituteId) &&
+        data.portalUsername is string && data.portalUsername.size() >= 3 && data.portalUsername.size() <= 64 &&
+        data.portalPassword is string && data.portalPassword.size() >= 6 && data.portalPassword.size() <= 120 &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /adminCredentialVault/{instituteId} {
+      allow get: if isValidId(instituteId) && isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(instituteId) &&
+        isSuperAdmin() &&
+        isValidAdminCredentialVault(incoming()) &&
+        incoming().instituteId == instituteId &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(instituteId) &&
+        isSuperAdmin() &&
+        isValidAdminCredentialVault(incoming()) &&
+        incoming().instituteId == existing().instituteId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'portalUsername', 'portalPassword', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if isValidId(instituteId) && isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
     // User Profiles
     // -------------------------------------------------------------------------
     match /users/{userId} {

@@ -990,3 +990,12 @@ export interface PlatformLandingConfig {
   createdAt?: unknown;
   updatedAt?: unknown;
 }
+
+export interface AdminCredentialVault {
+  instituteId: string;
+  portalUsername: string;
+  portalPassword: string;
+  updatedByUid: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}

@@ -1303,6 +1303,50 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AdminCredentialVault": {
+      "title": "Admin Credential Vault",
+      "description": "Super-Admin-only record of the current portal username and password issued to an institute.",
+      "type": "object",
+      "properties": {
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portalUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "portalPassword": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 120
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "instituteId",
+        "portalUsername",
+        "portalPassword",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1381,6 +1425,10 @@
     "/platformConfig/{configId}": {
       "schema": { "$ref": "#/entities/PlatformLandingConfig" },
       "description": "Public gateway landing screen branding and Super Admin contact configuration."
+    },
+    "/adminCredentialVault/{instituteId}": {
+      "schema": { "$ref": "#/entities/AdminCredentialVault" },
+      "description": "Super-Admin-only vault storing current issued portal credentials per institute."
     }
   }
 }
