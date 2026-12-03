@@ -1,0 +1,679 @@
+import React, { useState } from 'react';
+import {
+  Award,
+  Calendar,
+  CheckCircle2,
+  ClipboardList,
+  Edit3,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { DEFAULT_CGPA4_RULES, DEFAULT_GPA5_RULES } from '../lib/defaults';
+import { saveExamSetup } from '../services/examService';
+import type {
+  AcademicMasterPayload,
+  ExamSetupPayload,
+  ExamTermRecord,
+  ExamType,
+  GradeRuleItem,
+  GradingScale,
+  Institute,
+  InstituteStats,
+} from '../types/portal';
+
+interface ExamSetupManagerProps {
+  institute: Institute;
+  currentUid: string;
+  canEdit: boolean;
+  masterConfig: AcademicMasterPayload;
+  examSetup: ExamSetupPayload;
+  onExamSetupUpdated: (nextSetup: ExamSetupPayload, nextStats: InstituteStats) => void;
+  onGoMarks: () => void;
+}
+
+const EXAM_TYPES: ExamType[] = [
+  'Class Test',
+  'Half-Yearly',
+  'Annual / Final',
+  'Pre-Test',
+  'In-Course',
+];
+
+export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
+  institute,
+  currentUid,
+  canEdit,
+  masterConfig,
+  examSetup,
+  onExamSetupUpdated,
+  onGoMarks,
+}) => {
+  const [subTab, setSubTab] = useState<'terms' | 'grading'>('terms');
+  const [exams, setExams] = useState<ExamTermRecord[]>(examSetup.exams);
+  const [gradingScale, setGradingScale] = useState<GradingScale>(examSetup.gradingScale);
+  const [gradeRules, setGradeRules] = useState<GradeRuleItem[]>(examSetup.gradeRules);
+
+  // Form state for adding / editing an exam term
+  const defaultYear = masterConfig.activeYear || masterConfig.academicYears[0] || '2026';
+  const defaultDept = masterConfig.departments[0] || 'School';
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [examType, setExamType] = useState<ExamType>('Half-Yearly');
+  const [academicYear, setAcademicYear] = useState(defaultYear);
+  const [department, setDepartment] = useState(defaultDept);
+  const [startDate, setStartDate] = useState(`${defaultYear}-06-15`);
+  const [endDate, setEndDate] = useState(`${defaultYear}-06-30`);
+  const [passMode, setPassMode] = useState<'total' | 'component'>('total');
+  const [active, setActive] = useState(true);
+
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setExamType('Half-Yearly');
+    setAcademicYear(defaultYear);
+    setDepartment(defaultDept);
+    setStartDate(`${defaultYear}-06-15`);
+    setEndDate(`${defaultYear}-06-30`);
+    setPassMode('total');
+    setActive(true);
+  };
+
+  const persistSetup = async (
+    nextExams: ExamTermRecord[],
+    nextScale: GradingScale,
+    nextRules: GradeRuleItem[],
+    successMsg: string
+  ) => {
+    if (!canEdit) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const normalizedRules = [...nextRules].sort((a, b) => b.minPct - a.minPct);
+      const payload: ExamSetupPayload = {
+        gradingScale: nextScale,
+        gradeRules: normalizedRules,
+        exams: nextExams,
+      };
+      const res = await saveExamSetup(institute, currentUid, payload);
+      setExams(res.examSetup.exams);
+      setGradingScale(res.examSetup.gradingScale);
+      setGradeRules(res.examSetup.gradeRules);
+      onExamSetupUpdated(res.examSetup, res.nextStats);
+      setFeedback({ type: 'success', text: successMsg });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to save exam configuration.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveTerm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canEdit) return;
+    const cleanTitle = title.trim();
+    if (cleanTitle.length < 2) {
+      setFeedback({ type: 'error', text: 'Please enter an examination title.' });
+      return;
+    }
+
+    let nextExams: ExamTermRecord[];
+    if (editingId) {
+      nextExams = exams.map((item) =>
+        item.id === editingId
+          ? {
+              ...item,
+              title: cleanTitle,
+              examType,
+              academicYear,
+              department,
+              startDate,
+              endDate,
+              passMode,
+              active,
+            }
+          : item
+      );
+    } else {
+      const newId = `exm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+      const newTerm: ExamTermRecord = {
+        id: newId,
+        academicYear,
+        department,
+        title: cleanTitle,
+        examType,
+        startDate,
+        endDate,
+        passMode,
+        published: false,
+        active,
+      };
+      nextExams = [newTerm, ...exams];
+    }
+
+    await persistSetup(
+      nextExams,
+      gradingScale,
+      gradeRules,
+      editingId ? 'Exam term updated successfully.' : 'New exam term created and synced.'
+    );
+    resetForm();
+  };
+
+  const startEdit = (term: ExamTermRecord) => {
+    setEditingId(term.id);
+    setTitle(term.title);
+    setExamType(term.examType);
+    setAcademicYear(term.academicYear);
+    setDepartment(term.department);
+    setStartDate(term.startDate);
+    setEndDate(term.endDate);
+    setPassMode(term.passMode);
+    setActive(term.active);
+    setConfirmDeleteId(null);
+    setSubTab('terms');
+  };
+
+  const handleToggleActive = async (termId: string) => {
+    if (!canEdit) return;
+    const nextExams = exams.map((item) =>
+      item.id === termId ? { ...item, active: !item.active } : item
+    );
+    await persistSetup(nextExams, gradingScale, gradeRules, 'Exam active status updated.');
+  };
+
+  const handleDeleteTerm = async (termId: string) => {
+    if (!canEdit) return;
+    const nextExams = exams.filter((item) => item.id !== termId);
+    setConfirmDeleteId(null);
+    if (editingId === termId) resetForm();
+    await persistSetup(nextExams, gradingScale, gradeRules, 'Exam term removed.');
+  };
+
+  const handleSwitchScale = (scale: GradingScale) => {
+    setGradingScale(scale);
+    const preset = scale === 'cgpa4' ? DEFAULT_CGPA4_RULES : DEFAULT_GPA5_RULES;
+    setGradeRules(preset.map((r) => ({ ...r })));
+  };
+
+  const handleRuleChange = (index: number, field: keyof GradeRuleItem, val: string) => {
+    setGradeRules((prev) =>
+      prev.map((rule, idx) => {
+        if (idx !== index) return rule;
+        if (field === 'grade') return { ...rule, grade: val };
+        const num = Number(val);
+        return { ...rule, [field]: Number.isFinite(num) ? Math.max(0, num) : 0 };
+      })
+    );
+  };
+
+  const activeCount = exams.filter((e) => e.active).length;
+
+  return (
+    <div className="space-y-5">
+      {feedback && (
+        <div
+          className={`px-4 py-3 rounded-xl border text-xs flex items-center gap-2 ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Header & Tabs */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-base font-bold text-slate-900">Class Test, Semester &amp; Grading Setup</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Configure exam terms, component pass rules, and GPA 5.00 or CGPA 4.00 grading scales.{' '}
+            <span className="font-mono-num text-slate-700 font-semibold">{activeCount} active</span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setSubTab('terms')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                subTab === 'terms'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>Exam Terms ({exams.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('grading')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                subTab === 'grading'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Award className="w-3.5 h-3.5" />
+              <span>Grading Scale ({gradingScale === 'cgpa4' ? 'CGPA 4.00' : 'GPA 5.00'})</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onGoMarks}
+            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors whitespace-nowrap"
+          >
+            Go to Mark Input
+          </button>
+        </div>
+      </div>
+
+      {subTab === 'terms' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Create / Edit Term Form */}
+          {canEdit && (
+            <form
+              onSubmit={handleSaveTerm}
+              className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4 self-start"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-slate-900">
+                  {editingId ? 'Edit Exam Term' : 'Create New Exam Term'}
+                </h2>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Cancel
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Exam Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Annual Examination 2026"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#0f8f7f]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Exam Type
+                  </label>
+                  <select
+                    value={examType}
+                    onChange={(e) => setExamType(e.target.value as ExamType)}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    {EXAM_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Academic Year
+                  </label>
+                  <select
+                    value={academicYear}
+                    onChange={(e) => setAcademicYear(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white font-mono-num"
+                  >
+                    {masterConfig.academicYears.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Department / Wing
+                  </label>
+                  <select
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    {masterConfig.departments.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                    <option value="All">All Departments</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Pass Evaluation Mode
+                  </label>
+                  <select
+                    value={passMode}
+                    onChange={(e) => setPassMode(e.target.value as 'total' | 'component')}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    <option value="total">Combined Total Marks</option>
+                    <option value="component">Written + MCQ Separate</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono-num"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    End Date
+                  </label>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono-num"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={(e) => setActive(e.target.checked)}
+                  className="rounded border-slate-300 text-[#0f8f7f] focus:ring-[#0f8f7f]"
+                />
+                <span>Active for mark entry &amp; dashboard summary</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors disabled:opacity-50"
+              >
+                {editingId ? <Save className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                <span>{saving ? 'Saving...' : editingId ? 'Update Exam Term' : 'Add Exam Term'}</span>
+              </button>
+            </form>
+          )}
+
+          {/* Exam Terms List */}
+          <div
+            className={`${
+              canEdit ? 'lg:col-span-8' : 'lg:col-span-12'
+            } bg-white border border-slate-200 rounded-xl overflow-hidden`}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[#0f8f7f]" />
+                <h2 className="text-sm font-bold text-slate-900">Configured Examinations</h2>
+              </div>
+              <span className="text-xs text-slate-500 font-mono-num">{exams.length} terms</span>
+            </div>
+
+            {exams.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                No exam terms configured yet. Add a Class Test, Half-Yearly, or Final exam to begin.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                      <th className="py-3 px-4">Exam Title</th>
+                      <th className="py-3 px-3">Type</th>
+                      <th className="py-3 px-3">Year / Wing</th>
+                      <th className="py-3 px-3">Schedule</th>
+                      <th className="py-3 px-3">Pass Rule</th>
+                      <th className="py-3 px-3">Status</th>
+                      {canEdit && <th className="py-3 px-4 text-right">Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {exams.map((term) => (
+                      <tr key={term.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4 font-semibold text-slate-900">{term.title}</td>
+                        <td className="py-3 px-3 text-slate-700">{term.examType}</td>
+                        <td className="py-3 px-3 text-slate-600">
+                          <span className="font-mono-num font-medium">{term.academicYear}</span> ·{' '}
+                          {term.department}
+                        </td>
+                        <td className="py-3 px-3 font-mono-num text-slate-600 whitespace-nowrap">
+                          {term.startDate} → {term.endDate}
+                        </td>
+                        <td className="py-3 px-3 text-slate-600">
+                          {term.passMode === 'component' ? 'CQ + MCQ Split' : 'Total Marks'}
+                        </td>
+                        <td className="py-3 px-3">
+                          {canEdit ? (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleActive(term.id)}
+                              disabled={saving}
+                              className={`text-xs font-semibold underline-offset-2 hover:underline ${
+                                term.active ? 'text-emerald-700' : 'text-slate-400'
+                              }`}
+                            >
+                              {term.active ? 'Active' : 'Inactive'}
+                            </button>
+                          ) : (
+                            <span
+                              className={`font-semibold ${
+                                term.active ? 'text-emerald-700' : 'text-slate-400'
+                              }`}
+                            >
+                              {term.active ? 'Active' : 'Inactive'}
+                            </span>
+                          )}
+                        </td>
+                        {canEdit && (
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            {confirmDeleteId === term.id ? (
+                              <span className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTerm(term.id)}
+                                  className="text-rose-700 font-semibold hover:underline"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="text-slate-500 hover:text-slate-800"
+                                >
+                                  Cancel
+                                </button>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => startEdit(term)}
+                                  className="p-1 text-slate-500 hover:text-[#0f8f7f]"
+                                  title="Edit exam term"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(term.id)}
+                                  className="p-1 text-slate-400 hover:text-rose-600"
+                                  title="Delete exam term"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </span>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Grading Scale Configuration */
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Institute Grading Scale &amp; Grade Points</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Choose NCTB / Madrasah / HSC 5.00 GPA scale or National University 4.00 CGPA scale.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!canEdit}
+                onClick={() => handleSwitchScale('gpa5')}
+                className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+                  gradingScale === 'gpa5'
+                    ? 'bg-[#0f8f7f] text-white border-[#0f8f7f]'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                GPA 5.00 Scale (School / Madrasah / HSC)
+              </button>
+              <button
+                type="button"
+                disabled={!canEdit}
+                onClick={() => handleSwitchScale('cgpa4')}
+                className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+                  gradingScale === 'cgpa4'
+                    ? 'bg-[#0f8f7f] text-white border-[#0f8f7f]'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                CGPA 4.00 Scale (Degree / Honours / Masters)
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto max-w-2xl">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <th className="py-2.5 px-4">Letter Grade</th>
+                  <th className="py-2.5 px-4">Minimum Percentage (%)</th>
+                  <th className="py-2.5 px-4">Grade Point</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {gradeRules.map((rule, idx) => (
+                  <tr key={`${rule.grade}-${idx}`}>
+                    <td className="py-2 px-4">
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={rule.grade}
+                        onChange={(e) => handleRuleChange(idx, 'grade', e.target.value)}
+                        className="w-24 px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-md bg-white disabled:bg-slate-50"
+                      />
+                    </td>
+                    <td className="py-2 px-4">
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        disabled={!canEdit}
+                        value={rule.minPct}
+                        onChange={(e) => handleRuleChange(idx, 'minPct', e.target.value)}
+                        className="w-28 px-2.5 py-1.5 text-xs font-mono-num border border-slate-300 rounded-md bg-white disabled:bg-slate-50"
+                      />
+                    </td>
+                    <td className="py-2 px-4">
+                      <input
+                        type="number"
+                        min={0}
+                        max={5}
+                        step="0.05"
+                        disabled={!canEdit}
+                        value={rule.point}
+                        onChange={(e) => handleRuleChange(idx, 'point', e.target.value)}
+                        className="w-28 px-2.5 py-1.5 text-xs font-mono-num border border-slate-300 rounded-md bg-white disabled:bg-slate-50"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {canEdit && (
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() =>
+                  persistSetup(
+                    exams,
+                    gradingScale,
+                    gradeRules,
+                    `Saved ${gradingScale === 'cgpa4' ? 'CGPA 4.00' : 'GPA 5.00'} grading rules.`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{saving ? 'Saving...' : 'Save Grading Rules'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSwitchScale(gradingScale)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset to Board Preset</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

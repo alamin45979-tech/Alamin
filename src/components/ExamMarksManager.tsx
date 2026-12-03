@@ -1,0 +1,882 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  Calculator,
+  CheckCircle2,
+  ClipboardEdit,
+  FileSpreadsheet,
+  Layers,
+  Save,
+  Sparkles,
+} from 'lucide-react';
+import {
+  computeMarkEntry,
+  getExamMarkSheet,
+  loadMarkSheetsForSubjects,
+  makeMarkSheetId,
+  processAndSaveExamResult,
+  saveExamMarkSheet,
+} from '../services/examService';
+import type {
+  AcademicMasterPayload,
+  ClassMappingsPayload,
+  ExamResultDoc,
+  ExamSetupPayload,
+  ExamStudentMarkEntry,
+  Institute,
+  StudentRecord,
+  SubjectsPayload,
+} from '../types/portal';
+
+interface ExamMarksManagerProps {
+  institute: Institute;
+  currentUid: string;
+  canEdit: boolean;
+  masterConfig: AcademicMasterPayload;
+  mappingsConfig: ClassMappingsPayload | null;
+  subjectsConfig: SubjectsPayload;
+  examSetup: ExamSetupPayload;
+  students: StudentRecord[];
+  onGoSetup: () => void;
+  onGoReports: () => void;
+  onGoEnroll: () => void;
+}
+
+interface DraftMarkRow {
+  written: string;
+  mcq: string;
+  practical: string;
+  absent: boolean;
+}
+
+export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
+  institute,
+  currentUid,
+  canEdit,
+  masterConfig,
+  mappingsConfig,
+  subjectsConfig,
+  examSetup,
+  students,
+  onGoSetup,
+  onGoReports,
+  onGoEnroll,
+}) => {
+  const activeExams = useMemo(
+    () => examSetup.exams.filter((e) => e.active),
+    [examSetup.exams]
+  );
+  const examOptions = activeExams.length > 0 ? activeExams : examSetup.exams;
+
+  const [selectedExamId, setSelectedExamId] = useState<string>(examOptions[0]?.id || '');
+  const selectedExam = useMemo(
+    () => examOptions.find((e) => e.id === selectedExamId) || examOptions[0] || null,
+    [examOptions, selectedExamId]
+  );
+
+  const [department, setDepartment] = useState<string>(
+    selectedExam && selectedExam.department !== 'All'
+      ? selectedExam.department
+      : masterConfig.departments[0] || 'School'
+  );
+  const [className, setClassName] = useState<string>(masterConfig.classes[0] || 'Six');
+  const [shift, setShift] = useState<string>(masterConfig.shifts[0] || 'Day');
+  const [section, setSection] = useState<string>(masterConfig.sections[0] || 'A');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
+
+  // Sync department when selectedExam switches to a wing-specific exam
+  useEffect(() => {
+    if (selectedExam && selectedExam.department !== 'All') {
+      setDepartment(selectedExam.department);
+    }
+  }, [selectedExam]);
+
+  const classOptions = useMemo(() => {
+    const mapped = (mappingsConfig?.rows || [])
+      .filter((r) => r.active && r.department === department)
+      .map((r) => r.className);
+    const unique = Array.from(new Set(mapped));
+    return unique.length > 0 ? unique : masterConfig.classes;
+  }, [mappingsConfig, department, masterConfig.classes]);
+
+  useEffect(() => {
+    if (classOptions.length > 0 && !classOptions.includes(className)) {
+      setClassName(classOptions[0]);
+    }
+  }, [classOptions, className]);
+
+  const candidateSubjects = useMemo(() => {
+    const activeSubs = subjectsConfig.items.filter((s) => s.active);
+    const deptSubs = activeSubs.filter((s) => s.department === department);
+    return deptSubs.length > 0 ? deptSubs : activeSubs;
+  }, [subjectsConfig.items, department]);
+
+  useEffect(() => {
+    if (candidateSubjects.length > 0 && !candidateSubjects.some((s) => s.id === selectedSubjectId)) {
+      setSelectedSubjectId(candidateSubjects[0].id);
+    }
+  }, [candidateSubjects, selectedSubjectId]);
+
+  const selectedSubject = useMemo(
+    () => candidateSubjects.find((s) => s.id === selectedSubjectId) || candidateSubjects[0] || null,
+    [candidateSubjects, selectedSubjectId]
+  );
+
+  const matchingStudents = useMemo(() => {
+    const targetYear = selectedExam?.academicYear || masterConfig.activeYear;
+    return students
+      .filter(
+        (s) =>
+          s.status === 'active' &&
+          s.academicYear === targetYear &&
+          s.department === department &&
+          s.className === className &&
+          s.shift === shift &&
+          s.section === section
+      )
+      .sort((a, b) => (Number(a.roll) || 999999) - (Number(b.roll) || 999999));
+  }, [students, selectedExam, masterConfig.activeYear, department, className, shift, section]);
+
+  const [writtenMax, setWrittenMax] = useState<number>(70);
+  const [mcqMax, setMcqMax] = useState<number>(30);
+  const [practicalMax, setPracticalMax] = useState<number>(0);
+  const [fullMarks, setFullMarks] = useState<number>(100);
+  const [passMarks, setPassMarks] = useState<number>(33);
+
+  const [drafts, setDrafts] = useState<Record<string, DraftMarkRow>>({});
+  const [savedSubjectIds, setSavedSubjectIds] = useState<Set<string>>(new Set());
+  const [loadingSheet, setLoadingSheet] = useState(false);
+  const [savingSheet, setSavingSheet] = useState(false);
+  const [processingResult, setProcessingResult] = useState(false);
+  const [lastProcessedResult, setLastProcessedResult] = useState<ExamResultDoc | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Check which candidate subjects already have saved mark sheets
+  useEffect(() => {
+    if (!selectedExam || candidateSubjects.length === 0) {
+      setSavedSubjectIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    loadMarkSheetsForSubjects(
+      institute.id,
+      selectedExam.id,
+      className,
+      shift,
+      section,
+      candidateSubjects
+    )
+      .then((sheets) => {
+        if (cancelled) return;
+        const ids = new Set<string>();
+        for (const ms of sheets) {
+          if (Object.keys(ms.entries || {}).length > 0) {
+            ids.add(ms.subjectId);
+          }
+        }
+        setSavedSubjectIds(ids);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [institute.id, selectedExam, className, shift, section, candidateSubjects]);
+
+  // Load selected subject mark sheet
+  useEffect(() => {
+    if (!selectedExam || !selectedSubject) return;
+    let cancelled = false;
+    setLoadingSheet(true);
+    setFeedback(null);
+
+    const markSheetId = makeMarkSheetId(
+      selectedExam.id,
+      className,
+      shift,
+      section,
+      selectedSubject.id
+    );
+
+    getExamMarkSheet(institute.id, markSheetId)
+      .then((sheet) => {
+        if (cancelled) return;
+        if (sheet) {
+          setFullMarks(sheet.fullMarks);
+          setPassMarks(sheet.passMarks);
+          setWrittenMax(sheet.writtenMax);
+          setMcqMax(sheet.mcqMax);
+          setPracticalMax(sheet.practicalMax);
+        } else {
+          const fm = selectedSubject.fullMarks || 100;
+          const pm = selectedSubject.passMarks || Math.ceil(fm * 0.33);
+          setFullMarks(fm);
+          setPassMarks(pm);
+          if (selectedSubject.subjectType === 'Practical') {
+            setWrittenMax(0);
+            setMcqMax(0);
+            setPracticalMax(fm);
+          } else if (fm === 100) {
+            setWrittenMax(70);
+            setMcqMax(30);
+            setPracticalMax(0);
+          } else {
+            setWrittenMax(fm);
+            setMcqMax(0);
+            setPracticalMax(0);
+          }
+        }
+
+        const nextDrafts: Record<string, DraftMarkRow> = {};
+        for (const stu of matchingStudents) {
+          const existingEntry = sheet?.entries?.[stu.id];
+          nextDrafts[stu.id] = {
+            written: existingEntry ? String(existingEntry.written) : '',
+            mcq: existingEntry ? String(existingEntry.mcq) : '',
+            practical: existingEntry ? String(existingEntry.practical) : '',
+            absent: existingEntry ? Boolean(existingEntry.absent) : false,
+          };
+        }
+        setDrafts(nextDrafts);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setFeedback({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Failed to load subject mark sheet.',
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSheet(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [institute.id, selectedExam, selectedSubject, className, shift, section, matchingStudents]);
+
+  const updateDraft = (studentId: string, patch: Partial<DraftMarkRow>) => {
+    setDrafts((prev) => ({
+      ...prev,
+      [studentId]: {
+        written: prev[studentId]?.written || '',
+        mcq: prev[studentId]?.mcq || '',
+        practical: prev[studentId]?.practical || '',
+        absent: prev[studentId]?.absent || false,
+        ...patch,
+      },
+    }));
+  };
+
+  const computedRows = useMemo(() => {
+    const passMode = selectedExam?.passMode || 'total';
+    const map: Record<string, ExamStudentMarkEntry> = {};
+    for (const stu of matchingStudents) {
+      const row = drafts[stu.id] || { written: '', mcq: '', practical: '', absent: false };
+      map[stu.id] = computeMarkEntry(
+        {
+          written: Number(row.written) || 0,
+          mcq: Number(row.mcq) || 0,
+          practical: Number(row.practical) || 0,
+          absent: row.absent,
+          fullMarks: Math.max(1, fullMarks),
+          passMarks: Math.max(0, passMarks),
+          writtenMax: Math.max(0, writtenMax),
+          mcqMax: Math.max(0, mcqMax),
+          practicalMax: Math.max(0, practicalMax),
+          passMode,
+        },
+        examSetup.gradeRules
+      );
+    }
+    return map;
+  }, [
+    matchingStudents,
+    drafts,
+    fullMarks,
+    passMarks,
+    writtenMax,
+    mcqMax,
+    practicalMax,
+    selectedExam,
+    examSetup.gradeRules,
+  ]);
+
+  const handleSaveMarks = async () => {
+    if (!canEdit || !selectedExam || !selectedSubject || matchingStudents.length === 0) return;
+
+    const sumComponents = writtenMax + mcqMax + practicalMax;
+    const effectiveFull = sumComponents > 0 ? sumComponents : Math.max(1, fullMarks);
+
+    const entries: Record<string, ExamStudentMarkEntry> = {};
+    let enteredCount = 0;
+    for (const stu of matchingStudents) {
+      const d = drafts[stu.id];
+      const hasAnyValue =
+        Boolean(d?.absent) ||
+        (d?.written !== undefined && d.written.trim() !== '') ||
+        (d?.mcq !== undefined && d.mcq.trim() !== '') ||
+        (d?.practical !== undefined && d.practical.trim() !== '');
+      if (hasAnyValue) {
+        entries[stu.id] = computedRows[stu.id];
+        enteredCount += 1;
+      }
+    }
+
+    if (enteredCount === 0) {
+      setFeedback({
+        type: 'error',
+        text: 'Enter marks or mark absent for at least one student before saving.',
+      });
+      return;
+    }
+
+    setSavingSheet(true);
+    setFeedback(null);
+    try {
+      const markSheetId = makeMarkSheetId(
+        selectedExam.id,
+        className,
+        shift,
+        section,
+        selectedSubject.id
+      );
+      await saveExamMarkSheet(institute.id, currentUid, {
+        markSheetId,
+        instituteId: institute.id,
+        examId: selectedExam.id,
+        academicYear: selectedExam.academicYear,
+        department,
+        className,
+        shift,
+        section,
+        subjectId: selectedSubject.id,
+        subjectCode: selectedSubject.code,
+        subjectName: selectedSubject.name,
+        subjectType: selectedSubject.subjectType,
+        fullMarks: effectiveFull,
+        passMarks: Math.max(0, passMarks),
+        writtenMax: Math.max(0, writtenMax),
+        mcqMax: Math.max(0, mcqMax),
+        practicalMax: Math.max(0, practicalMax),
+        entries,
+      });
+
+      setSavedSubjectIds((prev) => new Set([...prev, selectedSubject.id]));
+      setFeedback({
+        type: 'success',
+        text: `Saved ${enteredCount} student marks for ${selectedSubject.name} (${className} - ${section}).`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to save subject marks.',
+      });
+    } finally {
+      setSavingSheet(false);
+    }
+  };
+
+  const handleProcessResult = async () => {
+    if (!canEdit || !selectedExam || matchingStudents.length === 0) return;
+    setProcessingResult(true);
+    setFeedback(null);
+    try {
+      const resultDoc = await processAndSaveExamResult({
+        instituteId: institute.id,
+        uid: currentUid,
+        exam: selectedExam,
+        className,
+        shift,
+        section,
+        gradingScale: examSetup.gradingScale,
+        gradeRules: examSetup.gradeRules,
+        students: matchingStudents,
+        subjects: candidateSubjects,
+      });
+      setLastProcessedResult(resultDoc);
+      setFeedback({
+        type: 'success',
+        text: `Processed tabulation across ${resultDoc.subjectColumns.length} subjects (${resultDoc.summary.passedCount}/${resultDoc.summary.totalAppeared} passed · ${resultDoc.summary.passRate}% pass rate).`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to process class result.',
+      });
+    } finally {
+      setProcessingResult(false);
+    }
+  };
+
+  if (examOptions.length === 0) {
+    return (
+      <div className="bg-white border border-slate-200 rounded-xl p-8 text-center max-w-xl mx-auto">
+        <ClipboardEdit className="w-8 h-8 text-[#0f8f7f] mx-auto mb-3" />
+        <h2 className="text-base font-bold text-slate-900">No Exam Terms Configured</h2>
+        <p className="text-xs text-slate-500 mt-1.5">
+          Create a Class Test, Half-Yearly, or Annual Exam first to begin mark entry.
+        </p>
+        <button
+          type="button"
+          onClick={onGoSetup}
+          className="mt-4 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+        >
+          Open Exam &amp; Grading Setup
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {feedback && (
+        <div
+          className={`px-4 py-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+          {lastProcessedResult && feedback.type === 'success' && (
+            <button
+              type="button"
+              onClick={onGoReports}
+              className="px-3 py-1 text-xs font-semibold text-emerald-900 bg-white border border-emerald-300 rounded-md hover:bg-emerald-100"
+            >
+              Open Tabulation &amp; Marksheets
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-base font-bold text-slate-900">Subject Mark Input &amp; Result Processing</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Enter Written, MCQ, and Practical marks per subject, then aggregate GPA/CGPA tabulation &amp; merit rank.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onGoReports}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#0f8f7f]" />
+            <span>View Tabulation</span>
+          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={handleProcessResult}
+              disabled={processingResult || savedSubjectIds.size === 0 || matchingStudents.length === 0}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#1e3a8a] hover:bg-[#172e6e] rounded-lg transition-colors disabled:opacity-50"
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span>
+                {processingResult
+                  ? 'Processing...'
+                  : `Process Class Result (${savedSubjectIds.size} subj)`}
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Filters Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div className="lg:col-span-2">
+            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              Examination Term
+            </label>
+            <select
+              value={selectedExam?.id || ''}
+              onChange={(e) => setSelectedExamId(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white font-medium"
+            >
+              {examOptions.map((ex) => (
+                <option key={ex.id} value={ex.id}>
+                  {ex.title} ({ex.academicYear})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              Department / Wing
+            </label>
+            <select
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              {masterConfig.departments.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Class</label>
+            <select
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              {classOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Shift</label>
+            <select
+              value={shift}
+              onChange={(e) => setShift(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              {masterConfig.shifts.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Section</label>
+            <select
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              {masterConfig.sections.map((sec) => (
+                <option key={sec} value={sec}>
+                  {sec}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Subject Selector Strip */}
+        <div className="pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-semibold text-slate-600">
+              Select Subject ({savedSubjectIds.size} of {candidateSubjects.length} saved for this section)
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {candidateSubjects.map((sub) => {
+              const isSelected = selectedSubject?.id === sub.id;
+              const isSaved = savedSubjectIds.has(sub.id);
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setSelectedSubjectId(sub.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
+                    isSelected
+                      ? 'bg-[#0f8f7f] text-white border-[#0f8f7f] font-semibold'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <span className="font-mono-num opacity-80">{sub.code}</span>
+                  <span>{sub.name}</span>
+                  {isSaved && (
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 ${
+                        isSelected ? 'text-white' : 'text-emerald-600'
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Marks Distribution Controls */}
+        {selectedSubject && (
+          <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Written Max
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={!canEdit}
+                value={writtenMax}
+                onChange={(e) => {
+                  const val = Math.max(0, Number(e.target.value) || 0);
+                  setWrittenMax(val);
+                  setFullMarks(Math.max(1, val + mcqMax + practicalMax));
+                }}
+                className="w-full px-3 py-1.5 text-xs font-mono-num border border-slate-300 rounded-lg bg-white disabled:bg-slate-50"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                MCQ Max
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={!canEdit}
+                value={mcqMax}
+                onChange={(e) => {
+                  const val = Math.max(0, Number(e.target.value) || 0);
+                  setMcqMax(val);
+                  setFullMarks(Math.max(1, writtenMax + val + practicalMax));
+                }}
+                className="w-full px-3 py-1.5 text-xs font-mono-num border border-slate-300 rounded-lg bg-white disabled:bg-slate-50"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Practical Max
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={!canEdit}
+                value={practicalMax}
+                onChange={(e) => {
+                  const val = Math.max(0, Number(e.target.value) || 0);
+                  setPracticalMax(val);
+                  setFullMarks(Math.max(1, writtenMax + mcqMax + val));
+                }}
+                className="w-full px-3 py-1.5 text-xs font-mono-num border border-slate-300 rounded-lg bg-white disabled:bg-slate-50"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Full Marks
+              </label>
+              <input
+                type="number"
+                min={1}
+                disabled={!canEdit}
+                value={fullMarks}
+                onChange={(e) => setFullMarks(Math.max(1, Number(e.target.value) || 1))}
+                className="w-full px-3 py-1.5 text-xs font-mono-num font-bold border border-slate-300 rounded-lg bg-slate-50"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Pass Marks
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={!canEdit}
+                value={passMarks}
+                onChange={(e) => setPassMarks(Math.max(0, Number(e.target.value) || 0))}
+                className="w-full px-3 py-1.5 text-xs font-mono-num border border-slate-300 rounded-lg bg-white disabled:bg-slate-50"
+              />
+            </div>
+            <div className="flex justify-end">
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={handleSaveMarks}
+                  disabled={savingSheet || loadingSheet || matchingStudents.length === 0}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingSheet ? 'Saving...' : 'Save Subject Marks'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Mark Entry Table */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#0f8f7f]" />
+            <span className="text-sm font-bold text-slate-900">
+              {selectedSubject ? `${selectedSubject.code} · ${selectedSubject.name}` : 'Mark Sheet'}
+            </span>
+            {selectedSubject && (
+              <span className="text-xs text-slate-500">
+                ({selectedSubject.subjectType} · Pass Mode:{' '}
+                {selectedExam?.passMode === 'component' ? 'CQ + MCQ Split' : 'Total'})
+              </span>
+            )}
+          </div>
+          <span className="text-xs text-slate-500 font-mono-num">
+            {matchingStudents.length} students
+          </span>
+        </div>
+
+        {loadingSheet ? (
+          <div className="p-8 text-center text-xs text-slate-500">Loading mark sheet...</div>
+        ) : matchingStudents.length === 0 ? (
+          <div className="p-8 text-center space-y-3">
+            <Layers className="w-7 h-7 text-slate-400 mx-auto" />
+            <div className="text-xs text-slate-600">
+              No active students found in{' '}
+              <strong>
+                {department} · {className} · {shift} · Section {section}
+              </strong>{' '}
+              for Year <strong className="font-mono-num">{selectedExam?.academicYear}</strong>.
+            </div>
+            <button
+              type="button"
+              onClick={onGoEnroll}
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+            >
+              Enroll Students
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <th className="py-2.5 px-3">Roll</th>
+                  <th className="py-2.5 px-3">Student ID</th>
+                  <th className="py-2.5 px-3">Student Name</th>
+                  <th className="py-2.5 px-3 text-center">Absent</th>
+                  <th className="py-2.5 px-3">Written ({writtenMax})</th>
+                  <th className="py-2.5 px-3">MCQ ({mcqMax})</th>
+                  <th className="py-2.5 px-3">Practical ({practicalMax})</th>
+                  <th className="py-2.5 px-3 text-right">Total</th>
+                  <th className="py-2.5 px-3 text-center">Grade</th>
+                  <th className="py-2.5 px-3 text-right">GPA</th>
+                  <th className="py-2.5 px-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {matchingStudents.map((stu) => {
+                  const d = drafts[stu.id] || {
+                    written: '',
+                    mcq: '',
+                    practical: '',
+                    absent: false,
+                  };
+                  const computed = computedRows[stu.id];
+                  const hasInput =
+                    d.absent ||
+                    d.written.trim() !== '' ||
+                    d.mcq.trim() !== '' ||
+                    d.practical.trim() !== '';
+
+                  return (
+                    <tr key={stu.id} className="hover:bg-slate-50/70">
+                      <td className="py-2 px-3 font-mono-num font-semibold text-slate-900">
+                        {stu.roll}
+                      </td>
+                      <td className="py-2 px-3 font-mono-num text-slate-600">{stu.studentCode}</td>
+                      <td className="py-2 px-3">
+                        <div className="font-medium text-slate-900">{stu.name}</div>
+                        <div className="text-[11px] text-slate-500">{stu.group}</div>
+                      </td>
+                      <td className="py-2 px-3 text-center">
+                        <input
+                          type="checkbox"
+                          disabled={!canEdit}
+                          checked={d.absent}
+                          onChange={(e) => updateDraft(stu.id, { absent: e.target.checked })}
+                          className="rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                        />
+                      </td>
+                      <td className="py-2 px-3">
+                        <input
+                          type="number"
+                          min={0}
+                          max={writtenMax}
+                          disabled={!canEdit || d.absent || writtenMax === 0}
+                          value={d.absent ? '' : d.written}
+                          onChange={(e) => updateDraft(stu.id, { written: e.target.value })}
+                          placeholder="0"
+                          className="w-20 px-2.5 py-1 text-xs font-mono-num border border-slate-300 rounded-md bg-white disabled:bg-slate-100"
+                        />
+                      </td>
+                      <td className="py-2 px-3">
+                        <input
+                          type="number"
+                          min={0}
+                          max={mcqMax}
+                          disabled={!canEdit || d.absent || mcqMax === 0}
+                          value={d.absent ? '' : d.mcq}
+                          onChange={(e) => updateDraft(stu.id, { mcq: e.target.value })}
+                          placeholder="0"
+                          className="w-20 px-2.5 py-1 text-xs font-mono-num border border-slate-300 rounded-md bg-white disabled:bg-slate-100"
+                        />
+                      </td>
+                      <td className="py-2 px-3">
+                        <input
+                          type="number"
+                          min={0}
+                          max={practicalMax}
+                          disabled={!canEdit || d.absent || practicalMax === 0}
+                          value={d.absent ? '' : d.practical}
+                          onChange={(e) => updateDraft(stu.id, { practical: e.target.value })}
+                          placeholder="0"
+                          className="w-20 px-2.5 py-1 text-xs font-mono-num border border-slate-300 rounded-md bg-white disabled:bg-slate-100"
+                        />
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono-num font-bold text-slate-900">
+                        {hasInput ? computed.total : '—'}
+                      </td>
+                      <td className="py-2 px-3 text-center font-semibold">
+                        {hasInput ? (
+                          <span
+                            className={
+                              computed.passed ? 'text-slate-900' : 'text-rose-700'
+                            }
+                          >
+                            {computed.grade}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono-num">
+                        {hasInput ? computed.gpa.toFixed(2) : '—'}
+                      </td>
+                      <td className="py-2 px-3 text-center">
+                        {!hasInput ? (
+                          <span className="text-slate-400">Pending</span>
+                        ) : d.absent ? (
+                          <span className="text-rose-700 font-semibold">Absent</span>
+                        ) : computed.passed ? (
+                          <span className="text-emerald-700 font-semibold">Pass</span>
+                        ) : (
+                          <span className="text-rose-700 font-semibold">Fail</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

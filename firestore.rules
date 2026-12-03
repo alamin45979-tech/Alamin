@@ -1,0 +1,1317 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmailUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'anonymous'
+      );
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedEmailUser() && (
+        request.auth.token.email == 'newgmailid79@gmail.com' ||
+        request.auth.token.email == 'alamin2004u@gmail.com'
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isInstituteActive(instituteId) {
+      return exists(/databases/$(database)/documents/institutes/$(instituteId)) &&
+        get(/databases/$(database)/documents/institutes/$(instituteId)).data.status == 'active';
+    }
+
+    function isInstituteMember(instituteId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/institutes/$(instituteId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/institutes/$(instituteId)/members/$(request.auth.uid)).data.active == true;
+    }
+
+    function memberRole(instituteId) {
+      return get(/databases/$(database)/documents/institutes/$(instituteId)/members/$(request.auth.uid)).data.role;
+    }
+
+    function isInstituteAdmin(instituteId) {
+      return isInstituteMember(instituteId) && memberRole(instituteId) == 'admin';
+    }
+
+    function canAccessModule(instituteId, moduleKey, allowedLevels, defaultRoles) {
+      return isInstituteMember(instituteId) && (
+        memberRole(instituteId) == 'admin' ||
+        (
+          exists(/databases/$(database)/documents/institutes/$(instituteId)/academicConfig/rolePermissions)
+            ? (
+                get(/databases/$(database)/documents/institutes/$(instituteId)/academicConfig/rolePermissions).data.payload.matrix[memberRole(instituteId)][moduleKey] in allowedLevels
+              )
+            : (memberRole(instituteId) in defaultRoles)
+        )
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Helpers (No existing() or diff() allowed here)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'activeInstituteId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'activeInstituteId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.activeInstituteId is string && data.activeInstituteId.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstituteStats(stats) {
+      return stats is map &&
+        stats.keys().hasAll([
+          'totalStudents', 'activeStudents', 'maleStudents', 'femaleStudents',
+          'otherStudents', 'totalStaff', 'activeExams', 'feeCollectedMonth', 'feeDueTotal'
+        ]) &&
+        stats.keys().hasOnly([
+          'totalStudents', 'activeStudents', 'maleStudents', 'femaleStudents',
+          'otherStudents', 'totalStaff', 'activeExams', 'feeCollectedMonth', 'feeDueTotal'
+        ]) &&
+        stats.totalStudents is number && stats.totalStudents >= 0 &&
+        stats.activeStudents is number && stats.activeStudents >= 0 &&
+        stats.maleStudents is number && stats.maleStudents >= 0 &&
+        stats.femaleStudents is number && stats.femaleStudents >= 0 &&
+        stats.otherStudents is number && stats.otherStudents >= 0 &&
+        stats.totalStaff is number && stats.totalStaff >= 0 &&
+        stats.activeExams is number && stats.activeExams >= 0 &&
+        stats.feeCollectedMonth is number && stats.feeCollectedMonth >= 0 &&
+        stats.feeDueTotal is number && stats.feeDueTotal >= 0;
+    }
+
+    function isValidInstitute(data) {
+      return data.keys().hasAll([
+          'id', 'code', 'name', 'instituteType', 'address', 'email', 'phone',
+          'principalName', 'logoInitials', 'status', 'planName',
+          'subscriptionExpiresAt', 'studentLimit', 'smsBalanceMasking',
+          'smsBalanceNonMasking', 'smsRate', 'portalUsername', 'enabledModules',
+          'stats', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'code', 'name', 'nameBn', 'district', 'upazila', 'instituteType', 'address', 'email', 'phone',
+          'principalName', 'logoInitials', 'logoDataUrl', 'principalPhotoUrl',
+          'status', 'planName', 'subscriptionExpiresAt', 'studentLimit',
+          'smsBalanceMasking', 'smsBalanceNonMasking', 'smsRate', 'portalUsername',
+          'enabledModules', 'stats', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 32 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 160 &&
+        (!('nameBn' in data) || (data.nameBn is string && data.nameBn.size() <= 160)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 80)) &&
+        (!('upazila' in data) || (data.upazila is string && data.upazila.size() <= 80)) &&
+        data.instituteType in ['School', 'High School', 'College', 'Madrasah', 'Combined'] &&
+        data.address is string && data.address.size() <= 240 &&
+        data.email is string && data.email.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.principalName is string && data.principalName.size() <= 120 &&
+        data.logoInitials is string && data.logoInitials.size() >= 1 && data.logoInitials.size() <= 6 &&
+        (!('logoDataUrl' in data) || (
+          data.logoDataUrl is string &&
+          data.logoDataUrl.size() <= 120000 &&
+          (data.logoDataUrl == '' || (data.logoDataUrl.size() >= 22 && data.logoDataUrl[0:11] == 'data:image/'))
+        )) &&
+        (!('principalPhotoUrl' in data) || (
+          data.principalPhotoUrl is string &&
+          data.principalPhotoUrl.size() <= 120000 &&
+          (data.principalPhotoUrl == '' || (data.principalPhotoUrl.size() >= 22 && data.principalPhotoUrl[0:11] == 'data:image/'))
+        )) &&
+        data.status in ['active', 'suspended'] &&
+        data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 60 &&
+        data.subscriptionExpiresAt is string && data.subscriptionExpiresAt.size() >= 8 && data.subscriptionExpiresAt.size() <= 32 &&
+        data.studentLimit is number && data.studentLimit >= 0 &&
+        data.smsBalanceMasking is number && data.smsBalanceMasking >= 0 &&
+        data.smsBalanceNonMasking is number && data.smsBalanceNonMasking >= 0 &&
+        data.smsRate is number && data.smsRate >= 0 &&
+        data.portalUsername is string && data.portalUsername.size() >= 3 && data.portalUsername.size() <= 64 &&
+        data.portalUsername.matches('^[a-zA-Z0-9_.\\-]+$') &&
+        data.enabledModules is list && data.enabledModules.size() <= 20 &&
+        (data.enabledModules.size() == 0 || data.enabledModules[0] is string) &&
+        isValidInstituteStats(data.stats) &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstituteClaim(data) {
+      return data.keys().hasAll([
+          'claimId', 'instituteId', 'instituteName', 'username', 'role',
+          'active', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'claimId', 'instituteId', 'instituteName', 'username', 'role',
+          'active', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.claimId) &&
+        data.claimId.size() >= 16 &&
+        isValidId(data.instituteId) &&
+        data.instituteName is string && data.instituteName.size() >= 2 && data.instituteName.size() <= 160 &&
+        data.username is string && data.username.size() >= 3 && data.username.size() <= 64 &&
+        data.role in ['admin', 'teacher', 'accountant', 'staff'] &&
+        data.active is bool &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstituteMember(data) {
+      return data.keys().hasAll([
+          'uid', 'instituteId', 'email', 'displayName', 'username',
+          'role', 'claimId', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'instituteId', 'email', 'displayName', 'username',
+          'role', 'claimId', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isValidId(data.instituteId) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.username is string && data.username.size() >= 3 && data.username.size() <= 64 &&
+        data.role in ['admin', 'teacher', 'accountant', 'staff'] &&
+        isValidId(data.claimId) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAcademicConfig(data) {
+      return data.keys().hasAll([
+          'instituteId', 'configType', 'payload', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'instituteId', 'configType', 'payload', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.instituteId) &&
+        data.configType in [
+          'master', 'mappings', 'subjects', 'calendar',
+          'studentIndex', 'hrDirectory', 'hrAssignments', 'rolePermissions',
+          'examSetup', 'feeConfig', 'accountsSetup',
+          'routineConfig', 'layoutConfig', 'smsConfig', 'admissionConfig'
+        ] &&
+        data.payload is map &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentRegistry(data) {
+      return data.keys().hasAll([
+          'registryId', 'instituteId', 'academicYear', 'department', 'className',
+          'students', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'registryId', 'instituteId', 'academicYear', 'department', 'className',
+          'students', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.registryId) &&
+        isValidId(data.instituteId) &&
+        data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 24 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 80 &&
+        data.students is list && data.students.size() <= 1000 &&
+        (data.students.size() == 0 || data.students[0] is map) &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceSheet(data) {
+      return data.keys().hasAll([
+          'sheetId', 'instituteId', 'date', 'attendanceMode', 'academicYear',
+          'department', 'className', 'shift', 'section', 'records', 'summary',
+          'markedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sheetId', 'instituteId', 'date', 'attendanceMode', 'academicYear',
+          'department', 'className', 'shift', 'section', 'records', 'summary',
+          'markedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.sheetId) &&
+        isValidId(data.instituteId) &&
+        data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+        data.attendanceMode in ['daily', 'exam'] &&
+        data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 24 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 80 &&
+        data.shift is string && data.shift.size() >= 1 && data.shift.size() <= 40 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 40 &&
+        data.records is map &&
+        data.summary is map &&
+        isValidId(data.markedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceSummary(data) {
+      return data.keys().hasAll([
+          'monthId', 'instituteId', 'dailyTotals', 'sheetIndex',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'monthId', 'instituteId', 'dailyTotals', 'sheetIndex',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.monthId) &&
+        isValidId(data.instituteId) &&
+        data.dailyTotals is map &&
+        data.sheetIndex is map &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeaveRecord(data) {
+      return data.keys().hasAll([
+          'yearId', 'instituteId', 'leaveTypes', 'applications',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'yearId', 'instituteId', 'leaveTypes', 'applications',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.yearId) &&
+        isValidId(data.instituteId) &&
+        data.leaveTypes is list && data.leaveTypes.size() <= 30 &&
+        (data.leaveTypes.size() == 0 || data.leaveTypes[0] is map) &&
+        data.applications is list && data.applications.size() <= 1000 &&
+        (data.applications.size() == 0 || data.applications[0] is map) &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffAttendanceSheet(data) {
+      return data.keys().hasAll([
+          'sheetId', 'instituteId', 'date', 'records', 'summary',
+          'markedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sheetId', 'instituteId', 'date', 'records', 'summary',
+          'markedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.sheetId) &&
+        isValidId(data.instituteId) &&
+        data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+        data.records is map &&
+        data.summary is map &&
+        isValidId(data.markedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayrollSheet(data) {
+      return data.keys().hasAll([
+          'monthId', 'instituteId', 'monthLabel', 'entries',
+          'totalNetPay', 'totalPaid', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'monthId', 'instituteId', 'monthLabel', 'entries',
+          'totalNetPay', 'totalPaid', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.monthId) &&
+        isValidId(data.instituteId) &&
+        data.monthLabel is string && data.monthLabel.size() >= 4 && data.monthLabel.size() <= 20 &&
+        data.entries is list && data.entries.size() <= 500 &&
+        (data.entries.size() == 0 || data.entries[0] is map) &&
+        data.totalNetPay is number && data.totalNetPay >= 0 &&
+        data.totalPaid is number && data.totalPaid >= 0 &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExamMarkSheet(data) {
+      return data.keys().hasAll([
+          'markSheetId', 'instituteId', 'examId', 'academicYear', 'department',
+          'className', 'shift', 'section', 'subjectId', 'subjectCode', 'subjectName',
+          'subjectType', 'fullMarks', 'passMarks', 'writtenMax', 'mcqMax', 'practicalMax',
+          'entries', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'markSheetId', 'instituteId', 'examId', 'academicYear', 'department',
+          'className', 'shift', 'section', 'subjectId', 'subjectCode', 'subjectName',
+          'subjectType', 'fullMarks', 'passMarks', 'writtenMax', 'mcqMax', 'practicalMax',
+          'entries', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.markSheetId) &&
+        isValidId(data.instituteId) &&
+        data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 80 &&
+        data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 24 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 80 &&
+        data.shift is string && data.shift.size() >= 1 && data.shift.size() <= 40 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 40 &&
+        data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 80 &&
+        data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 32 &&
+        data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+        data.subjectType in ['Compulsory', 'Group', 'Optional (4th)', 'Practical'] &&
+        data.fullMarks is number && data.fullMarks >= 1 &&
+        data.passMarks is number && data.passMarks >= 0 &&
+        data.writtenMax is number && data.writtenMax >= 0 &&
+        data.mcqMax is number && data.mcqMax >= 0 &&
+        data.practicalMax is number && data.practicalMax >= 0 &&
+        data.entries is map &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExamResult(data) {
+      return data.keys().hasAll([
+          'resultId', 'instituteId', 'examId', 'examTitle', 'academicYear',
+          'department', 'className', 'shift', 'section', 'gradingScale',
+          'subjectColumns', 'rows', 'summary', 'published', 'processedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'resultId', 'instituteId', 'examId', 'examTitle', 'academicYear',
+          'department', 'className', 'shift', 'section', 'gradingScale',
+          'subjectColumns', 'rows', 'summary', 'published', 'processedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.resultId) &&
+        isValidId(data.instituteId) &&
+        data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 80 &&
+        data.examTitle is string && data.examTitle.size() >= 1 && data.examTitle.size() <= 120 &&
+        data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 24 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 80 &&
+        data.shift is string && data.shift.size() >= 1 && data.shift.size() <= 40 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 40 &&
+        data.gradingScale in ['gpa5', 'cgpa4'] &&
+        data.subjectColumns is list && data.subjectColumns.size() <= 30 &&
+        (data.subjectColumns.size() == 0 || data.subjectColumns[0] is map) &&
+        data.rows is list && data.rows.size() <= 1000 &&
+        (data.rows.size() == 0 || data.rows[0] is map) &&
+        data.summary is map &&
+        data.published is bool &&
+        isValidId(data.processedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeeLedger(data) {
+      return data.keys().hasAll([
+          'ledgerId', 'instituteId', 'academicYear', 'department', 'className',
+          'receipts', 'totalCollectedYear', 'monthTotals', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ledgerId', 'instituteId', 'academicYear', 'department', 'className',
+          'receipts', 'totalCollectedYear', 'monthTotals', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ledgerId) &&
+        isValidId(data.instituteId) &&
+        data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 24 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 80 &&
+        data.receipts is list && data.receipts.size() <= 1000 &&
+        (data.receipts.size() == 0 || data.receipts[0] is map) &&
+        data.totalCollectedYear is number && data.totalCollectedYear >= 0 &&
+        data.monthTotals is map &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAccountLedger(data) {
+      return data.keys().hasAll([
+          'monthId', 'instituteId', 'monthLabel', 'vouchers',
+          'totalIncome', 'totalExpense', 'netBalance', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'monthId', 'instituteId', 'monthLabel', 'vouchers',
+          'totalIncome', 'totalExpense', 'netBalance', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.monthId) &&
+        isValidId(data.instituteId) &&
+        data.monthLabel is string && data.monthLabel.size() >= 4 && data.monthLabel.size() <= 20 &&
+        data.vouchers is list && data.vouchers.size() <= 1000 &&
+        (data.vouchers.size() == 0 || data.vouchers[0] is map) &&
+        data.totalIncome is number && data.totalIncome >= 0 &&
+        data.totalExpense is number && data.totalExpense >= 0 &&
+        data.netBalance is number &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSmsLog(data) {
+      return data.keys().hasAll([
+          'yearId', 'instituteId', 'logs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'yearId', 'instituteId', 'logs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.yearId) &&
+        isValidId(data.instituteId) &&
+        data.logs is list && data.logs.size() <= 1000 &&
+        (data.logs.size() == 0 || data.logs[0] is map) &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdmissionRecord(data) {
+      return data.keys().hasAll([
+          'yearId', 'instituteId', 'applications', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'yearId', 'instituteId', 'applications', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.yearId) &&
+        isValidId(data.instituteId) &&
+        data.applications is list && data.applications.size() <= 1000 &&
+        (data.applications.size() == 0 || data.applications[0] is map) &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Connection Health Check Document
+    // -------------------------------------------------------------------------
+    function isValidPlatformLandingConfig(data) {
+      return data.keys().hasAll([
+          'id', 'portalTitle', 'portalSubtitle', 'welcomeBadgeText',
+          'productByLabel', 'companyName', 'copyrightText',
+          'portalLogoDataUrl', 'companyLogoDataUrl',
+          'phone', 'whatsapp', 'email', 'facebookUrl', 'youtubeUrl', 'linkedinUrl',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'portalTitle', 'portalSubtitle', 'welcomeBadgeText',
+          'productByLabel', 'companyName', 'copyrightText',
+          'portalLogoDataUrl', 'companyLogoDataUrl',
+          'phone', 'whatsapp', 'email', 'facebookUrl', 'youtubeUrl', 'linkedinUrl',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == 'landing' &&
+        data.portalTitle is string && data.portalTitle.size() >= 1 && data.portalTitle.size() <= 120 &&
+        data.portalSubtitle is string && data.portalSubtitle.size() <= 160 &&
+        data.welcomeBadgeText is string && data.welcomeBadgeText.size() >= 1 && data.welcomeBadgeText.size() <= 60 &&
+        data.productByLabel is string && data.productByLabel.size() <= 60 &&
+        data.companyName is string && data.companyName.size() <= 120 &&
+        data.copyrightText is string && data.copyrightText.size() <= 160 &&
+        data.portalLogoDataUrl is string && data.portalLogoDataUrl.size() <= 120000 &&
+        data.companyLogoDataUrl is string && data.companyLogoDataUrl.size() <= 120000 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.whatsapp is string && data.whatsapp.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.facebookUrl is string && data.facebookUrl.size() <= 240 &&
+        data.youtubeUrl is string && data.youtubeUrl.size() <= 240 &&
+        data.linkedinUrl is string && data.linkedinUrl.size() <= 240 &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if isVerifiedUser();
+      allow list, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Platform Public Gateway & Super Admin Contact Config
+    // -------------------------------------------------------------------------
+    match /platformConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'landing';
+      allow list: if false;
+      allow create: if isValidId(configId) && configId == 'landing' &&
+        isSuperAdmin() &&
+        isValidPlatformLandingConfig(incoming()) &&
+        incoming().id == configId &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) && configId == 'landing' &&
+        isSuperAdmin() &&
+        isValidPlatformLandingConfig(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'portalTitle',
+          'portalSubtitle',
+          'welcomeBadgeText',
+          'productByLabel',
+          'companyName',
+          'copyrightText',
+          'portalLogoDataUrl',
+          'companyLogoDataUrl',
+          'phone',
+          'whatsapp',
+          'email',
+          'facebookUrl',
+          'youtubeUrl',
+          'linkedinUrl',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // User Profiles
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeInstituteId', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Credential Claims
+    // -------------------------------------------------------------------------
+    match /instituteClaims/{claimId} {
+      allow get: if isValidId(claimId) && isVerifiedUser();
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(claimId) &&
+        isVerifiedUser() &&
+        isValidInstituteClaim(incoming()) &&
+        incoming().claimId == claimId &&
+        exists(/databases/$(database)/documents/institutes/$(incoming().instituteId)) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (
+            isInstituteAdmin(incoming().instituteId) &&
+            isInstituteActive(incoming().instituteId) &&
+            incoming().role in ['teacher', 'accountant', 'staff']
+          )
+        );
+      allow update: if isValidId(claimId) &&
+        isSuperAdmin() &&
+        isValidInstituteClaim(incoming()) &&
+        incoming().claimId == existing().claimId &&
+        incoming().instituteId == existing().instituteId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(claimId) &&
+        (
+          isSuperAdmin() ||
+          (
+            isInstituteAdmin(existing().instituteId) &&
+            isInstituteActive(existing().instituteId) &&
+            existing().role in ['teacher', 'accountant', 'staff']
+          )
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Multi-Tenant Institutes & Subcollections
+    // -------------------------------------------------------------------------
+    match /institutes/{instituteId} {
+      allow get: if isValidId(instituteId) && (isSuperAdmin() || isInstituteMember(instituteId));
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(instituteId) &&
+        isSuperAdmin() &&
+        isValidInstitute(incoming()) &&
+        incoming().id == instituteId &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(instituteId) &&
+        isVerifiedUser() &&
+        isValidInstitute(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (
+            isInstituteAdmin(instituteId) &&
+            existing().status == 'active' &&
+            incoming().stats.totalStudents <= existing().studentLimit &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'nameBn', 'district', 'upazila', 'address', 'principalName', 'logoInitials',
+              'logoDataUrl', 'principalPhotoUrl', 'stats', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().status == 'active' &&
+            (
+              canAccessModule(instituteId, 'students', ['edit'], []) ||
+              canAccessModule(instituteId, 'hr', ['edit'], []) ||
+              canAccessModule(instituteId, 'exams', ['edit'], ['teacher']) ||
+              canAccessModule(instituteId, 'fees', ['edit'], ['accountant'])
+            ) &&
+            incoming().stats.totalStudents <= existing().studentLimit &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['stats', 'updatedAt'])
+          ) ||
+          (
+            existing().status == 'active' &&
+            (isInstituteAdmin(instituteId) || canAccessModule(instituteId, 'students', ['edit'], ['staff'])) &&
+            incoming().smsBalanceMasking <= existing().smsBalanceMasking &&
+            incoming().smsBalanceNonMasking <= existing().smsBalanceNonMasking &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['smsBalanceMasking', 'smsBalanceNonMasking', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(instituteId) && isSuperAdmin();
+
+      // Tenant Members
+      match /members/{userId} {
+        allow get: if isValidId(instituteId) && isValidId(userId) &&
+          (isSuperAdmin() || isOwner(userId) || isInstituteAdmin(instituteId));
+        allow list: if isSuperAdmin() ||
+          (isVerifiedUser() && resource.data.uid == request.auth.uid) ||
+          (isInstituteAdmin(instituteId) && isInstituteActive(instituteId));
+        allow create: if isValidId(instituteId) && isValidId(userId) &&
+          isVerifiedUser() &&
+          isValidInstituteMember(incoming()) &&
+          incoming().instituteId == instituteId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().uid == request.auth.uid &&
+              incoming().active == true &&
+              exists(/databases/$(database)/documents/instituteClaims/$(incoming().claimId)) &&
+              get(/databases/$(database)/documents/instituteClaims/$(incoming().claimId)).data.active == true &&
+              get(/databases/$(database)/documents/instituteClaims/$(incoming().claimId)).data.instituteId == instituteId &&
+              get(/databases/$(database)/documents/instituteClaims/$(incoming().claimId)).data.role == incoming().role &&
+              isInstituteActive(instituteId)
+            )
+          );
+        allow update: if isValidId(instituteId) && isValidId(userId) &&
+          isVerifiedUser() &&
+          isValidInstituteMember(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteAdmin(instituteId) &&
+              isInstituteActive(instituteId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['role', 'active', 'displayName', 'updatedAt'])
+            ) ||
+            (
+              isOwner(userId) &&
+              isInstituteActive(instituteId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(instituteId) && isValidId(userId) &&
+          (isSuperAdmin() || (isInstituteAdmin(instituteId) && isInstituteActive(instituteId)));
+      }
+
+      // Academic Master Settings, Student Index, HR Directory/Assignments & Role Permissions
+      match /academicConfig/{configId} {
+        allow get: if isValidId(instituteId) && isValidId(configId) &&
+          (isSuperAdmin() || (isInstituteMember(instituteId) && isInstituteActive(instituteId)));
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(configId) &&
+          isVerifiedUser() &&
+          isValidAcademicConfig(incoming()) &&
+          incoming().instituteId == instituteId &&
+          incoming().configType == configId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteActive(instituteId) &&
+              (
+                isInstituteAdmin(instituteId) ||
+                (configId == 'studentIndex' && canAccessModule(instituteId, 'students', ['edit'], [])) ||
+                (configId in ['hrDirectory', 'hrAssignments'] && canAccessModule(instituteId, 'hr', ['edit'], [])) ||
+                (configId == 'examSetup' && canAccessModule(instituteId, 'exams', ['edit'], ['teacher'])) ||
+                (configId == 'feeConfig' && canAccessModule(instituteId, 'fees', ['edit'], ['accountant'])) ||
+                (configId == 'accountsSetup' && canAccessModule(instituteId, 'accounts', ['edit'], ['accountant'])) ||
+                (configId == 'routineConfig' && (canAccessModule(instituteId, 'exams', ['edit'], ['teacher']) || canAccessModule(instituteId, 'settings', ['edit'], []))) ||
+                (configId in ['layoutConfig', 'smsConfig', 'admissionConfig'] && canAccessModule(instituteId, 'students', ['edit'], ['staff']))
+              )
+            )
+          );
+        allow update: if isValidId(instituteId) && isValidId(configId) &&
+          isVerifiedUser() &&
+          isValidAcademicConfig(incoming()) &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().configType == existing().configType &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteActive(instituteId) &&
+              (
+                isInstituteAdmin(instituteId) ||
+                (configId == 'studentIndex' && canAccessModule(instituteId, 'students', ['edit'], [])) ||
+                (configId in ['hrDirectory', 'hrAssignments'] && canAccessModule(instituteId, 'hr', ['edit'], [])) ||
+                (configId == 'examSetup' && canAccessModule(instituteId, 'exams', ['edit'], ['teacher'])) ||
+                (configId == 'feeConfig' && canAccessModule(instituteId, 'fees', ['edit'], ['accountant'])) ||
+                (configId == 'accountsSetup' && canAccessModule(instituteId, 'accounts', ['edit'], ['accountant'])) ||
+                (configId == 'routineConfig' && (canAccessModule(instituteId, 'exams', ['edit'], ['teacher']) || canAccessModule(instituteId, 'settings', ['edit'], []))) ||
+                (configId in ['layoutConfig', 'smsConfig', 'admissionConfig'] && canAccessModule(instituteId, 'students', ['edit'], ['staff']))
+              )
+            )
+          );
+        allow delete: if isValidId(instituteId) && isValidId(configId) && isSuperAdmin();
+      }
+
+      // Partitioned Student Registries
+      match /studentRegistries/{registryId} {
+        allow get: if isValidId(instituteId) && isValidId(registryId) &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteActive(instituteId) &&
+              canAccessModule(instituteId, 'students', ['view', 'edit'], ['teacher', 'accountant', 'staff'])
+            )
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(registryId) &&
+          isVerifiedUser() &&
+          isValidStudentRegistry(incoming()) &&
+          incoming().registryId == registryId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'students', ['edit'], []))
+          );
+        allow update: if isValidId(instituteId) && isValidId(registryId) &&
+          isVerifiedUser() &&
+          isValidStudentRegistry(incoming()) &&
+          incoming().registryId == existing().registryId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['students', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'students', ['edit'], []))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(registryId) && isSuperAdmin();
+      }
+
+      // Daily & Exam Student Attendance Sheets
+      match /attendanceSheets/{sheetId} {
+        allow get: if isValidId(instituteId) && isValidId(sheetId) &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteActive(instituteId) &&
+              canAccessModule(instituteId, 'attendance', ['view', 'edit'], ['teacher', 'accountant', 'staff'])
+            )
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(sheetId) &&
+          isVerifiedUser() &&
+          isValidAttendanceSheet(incoming()) &&
+          incoming().sheetId == sheetId &&
+          incoming().instituteId == instituteId &&
+          incoming().markedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'attendance', ['edit'], ['teacher', 'staff']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(sheetId) &&
+          isVerifiedUser() &&
+          isValidAttendanceSheet(incoming()) &&
+          incoming().sheetId == existing().sheetId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().markedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['records', 'summary', 'markedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'attendance', ['edit'], ['teacher', 'staff']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(sheetId) && isSuperAdmin();
+      }
+
+      // Monthly Student Attendance Rollups
+      match /attendanceSummaries/{monthId} {
+        allow get: if isValidId(instituteId) && isValidId(monthId) &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteActive(instituteId) &&
+              canAccessModule(instituteId, 'attendance', ['view', 'edit'], ['teacher', 'accountant', 'staff'])
+            )
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(monthId) &&
+          isVerifiedUser() &&
+          isValidAttendanceSummary(incoming()) &&
+          incoming().monthId == monthId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'attendance', ['edit'], ['teacher', 'staff']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(monthId) &&
+          isVerifiedUser() &&
+          isValidAttendanceSummary(incoming()) &&
+          incoming().monthId == existing().monthId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dailyTotals', 'sheetIndex', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'attendance', ['edit'], ['teacher', 'staff']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(monthId) && isSuperAdmin();
+      }
+
+      // Student Leave Management
+      match /leaveRecords/{yearId} {
+        allow get: if isValidId(instituteId) && isValidId(yearId) &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteActive(instituteId) &&
+              canAccessModule(instituteId, 'attendance', ['view', 'edit'], ['teacher', 'accountant', 'staff'])
+            )
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidLeaveRecord(incoming()) &&
+          incoming().yearId == yearId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'attendance', ['edit'], ['teacher', 'staff']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidLeaveRecord(incoming()) &&
+          incoming().yearId == existing().yearId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['leaveTypes', 'applications', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'attendance', ['edit'], ['teacher', 'staff']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(yearId) && isSuperAdmin();
+      }
+
+      // Phase 3: Staff Daily Attendance
+      match /staffAttendance/{sheetId} {
+        allow get: if isValidId(instituteId) && isValidId(sheetId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'hr', ['view', 'edit'], ['teacher', 'accountant', 'staff']))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(sheetId) &&
+          isVerifiedUser() &&
+          isValidStaffAttendanceSheet(incoming()) &&
+          incoming().sheetId == sheetId &&
+          incoming().instituteId == instituteId &&
+          incoming().markedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'hr', ['edit'], ['staff']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(sheetId) &&
+          isVerifiedUser() &&
+          isValidStaffAttendanceSheet(incoming()) &&
+          incoming().sheetId == existing().sheetId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().markedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['records', 'summary', 'markedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'hr', ['edit'], ['staff']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(sheetId) && isSuperAdmin();
+      }
+
+      // Phase 3: Staff Leave Management
+      match /staffLeaveRecords/{yearId} {
+        allow get: if isValidId(instituteId) && isValidId(yearId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'hr', ['view', 'edit'], ['teacher', 'accountant', 'staff']))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidLeaveRecord(incoming()) &&
+          incoming().yearId == yearId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'hr', ['edit'], ['staff']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidLeaveRecord(incoming()) &&
+          incoming().yearId == existing().yearId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['leaveTypes', 'applications', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'hr', ['edit'], ['staff']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(yearId) && isSuperAdmin();
+      }
+
+      // Phase 3: Monthly Staff Payroll Sheets (Strictly Isolated to Admin & Permitted Payroll Roles)
+      match /payrollSheets/{monthId} {
+        allow get: if isValidId(instituteId) && isValidId(monthId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'payroll', ['view', 'edit'], ['accountant']))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(monthId) &&
+          isVerifiedUser() &&
+          isValidPayrollSheet(incoming()) &&
+          incoming().monthId == monthId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'payroll', ['edit'], ['accountant']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(monthId) &&
+          isVerifiedUser() &&
+          isValidPayrollSheet(incoming()) &&
+          incoming().monthId == existing().monthId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['entries', 'totalNetPay', 'totalPaid', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'payroll', ['edit'], ['accountant']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(monthId) && isSuperAdmin();
+      }
+
+      // Phase 4: Exam Subject Mark Sheets
+      match /examMarkSheets/{markSheetId} {
+        allow get: if isValidId(instituteId) && isValidId(markSheetId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'exams', ['view', 'edit'], ['teacher', 'staff']))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(markSheetId) &&
+          isVerifiedUser() &&
+          isValidExamMarkSheet(incoming()) &&
+          incoming().markSheetId == markSheetId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'exams', ['edit'], ['teacher']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(markSheetId) &&
+          isVerifiedUser() &&
+          isValidExamMarkSheet(incoming()) &&
+          incoming().markSheetId == existing().markSheetId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullMarks', 'passMarks', 'writtenMax', 'mcqMax', 'practicalMax', 'entries', 'updatedByUid', 'updatedAt'
+          ]) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'exams', ['edit'], ['teacher']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(markSheetId) && isSuperAdmin();
+      }
+
+      // Phase 4: Processed Exam Results & Tabulation
+      match /examResults/{resultId} {
+        allow get: if isValidId(instituteId) && isValidId(resultId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'exams', ['view', 'edit'], ['teacher', 'staff']))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(resultId) &&
+          isVerifiedUser() &&
+          isValidExamResult(incoming()) &&
+          incoming().resultId == resultId &&
+          incoming().instituteId == instituteId &&
+          incoming().processedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'exams', ['edit'], ['teacher']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(resultId) &&
+          isVerifiedUser() &&
+          isValidExamResult(incoming()) &&
+          incoming().resultId == existing().resultId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().processedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'examTitle', 'gradingScale', 'subjectColumns', 'rows', 'summary', 'published', 'processedByUid', 'updatedAt'
+          ]) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'exams', ['edit'], ['teacher']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(resultId) && isSuperAdmin();
+      }
+
+      // Phase 5: Class-Partitioned Student Fee Ledgers
+      match /feeLedgers/{ledgerId} {
+        allow get: if isValidId(instituteId) && isValidId(ledgerId) &&
+          (
+            isSuperAdmin() ||
+            (
+              isInstituteActive(instituteId) &&
+              (
+                canAccessModule(instituteId, 'fees', ['view', 'edit'], ['accountant', 'staff']) ||
+                canAccessModule(instituteId, 'accounts', ['view', 'edit'], ['accountant'])
+              )
+            )
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(ledgerId) &&
+          isVerifiedUser() &&
+          isValidFeeLedger(incoming()) &&
+          incoming().ledgerId == ledgerId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'fees', ['edit'], ['accountant']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(ledgerId) &&
+          isVerifiedUser() &&
+          isValidFeeLedger(incoming()) &&
+          incoming().ledgerId == existing().ledgerId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'receipts', 'totalCollectedYear', 'monthTotals', 'updatedByUid', 'updatedAt'
+          ]) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'fees', ['edit'], ['accountant']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(ledgerId) && isSuperAdmin();
+      }
+
+      // Phase 5: Monthly General Accounts & Vouchers
+      match /accountLedgers/{monthId} {
+        allow get: if isValidId(instituteId) && isValidId(monthId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'accounts', ['view', 'edit'], ['accountant']))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(monthId) &&
+          isVerifiedUser() &&
+          isValidAccountLedger(incoming()) &&
+          incoming().monthId == monthId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'accounts', ['edit'], ['accountant']))
+          );
+        allow update: if isValidId(instituteId) && isValidId(monthId) &&
+          isVerifiedUser() &&
+          isValidAccountLedger(incoming()) &&
+          incoming().monthId == existing().monthId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'vouchers', 'totalIncome', 'totalExpense', 'netBalance', 'updatedByUid', 'updatedAt'
+          ]) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && canAccessModule(instituteId, 'accounts', ['edit'], ['accountant']))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(monthId) && isSuperAdmin();
+      }
+
+      // Phase 6: Annual Bulk SMS Dispatch Logs
+      match /smsLogs/{yearId} {
+        allow get: if isValidId(instituteId) && isValidId(yearId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && (isInstituteAdmin(instituteId) || canAccessModule(instituteId, 'students', ['view', 'edit'], ['teacher', 'staff'])))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidSmsLog(incoming()) &&
+          incoming().yearId == yearId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && (isInstituteAdmin(instituteId) || canAccessModule(instituteId, 'students', ['edit'], ['staff'])))
+          );
+        allow update: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidSmsLog(incoming()) &&
+          incoming().yearId == existing().yearId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['logs', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && (isInstituteAdmin(instituteId) || canAccessModule(instituteId, 'students', ['edit'], ['staff'])))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(yearId) && isSuperAdmin();
+      }
+
+      // Phase 6: Online Admission Applications
+      match /admissionApps/{yearId} {
+        allow get: if isValidId(instituteId) && isValidId(yearId) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && (isInstituteAdmin(instituteId) || canAccessModule(instituteId, 'students', ['view', 'edit'], ['teacher', 'staff'])))
+          );
+        allow list: if isSuperAdmin();
+        allow create: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidAdmissionRecord(incoming()) &&
+          incoming().yearId == yearId &&
+          incoming().instituteId == instituteId &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && (isInstituteAdmin(instituteId) || canAccessModule(instituteId, 'students', ['edit'], ['staff'])))
+          );
+        allow update: if isValidId(instituteId) && isValidId(yearId) &&
+          isVerifiedUser() &&
+          isValidAdmissionRecord(incoming()) &&
+          incoming().yearId == existing().yearId &&
+          incoming().instituteId == existing().instituteId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['applications', 'updatedByUid', 'updatedAt']) &&
+          (
+            isSuperAdmin() ||
+            (isInstituteActive(instituteId) && (isInstituteAdmin(instituteId) || canAccessModule(instituteId, 'students', ['edit'], ['staff'])))
+          );
+        allow delete: if isValidId(instituteId) && isValidId(yearId) && isSuperAdmin();
+      }
+    }
+  }
+}

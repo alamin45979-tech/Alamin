@@ -1,0 +1,6 @@
+{
+  "name": "Institute Portal",
+  "description": "Multi-tenant SaaS institute management portal for schools, colleges, and madrasahs with Super Admin control, academic master settings, and role-based access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

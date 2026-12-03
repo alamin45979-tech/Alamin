@@ -1,0 +1,530 @@
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { createDefaultExamSetup, DEFAULT_GPA5_RULES } from '../lib/defaults';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import type {
+  ExamMarkSheetDoc,
+  ExamResultDoc,
+  ExamResultSubjectCol,
+  ExamResultSummary,
+  ExamSetupPayload,
+  ExamStudentMarkEntry,
+  ExamStudentSubjectBreakdown,
+  ExamStudentTabulationRow,
+  ExamTermRecord,
+  GradeRuleItem,
+  GradingScale,
+  Institute,
+  InstituteStats,
+  InstituteType,
+  StudentRecord,
+  SubjectItem,
+} from '../types/portal';
+import { getAcademicConfig, saveAcademicConfig } from './portalService';
+
+function toSafeSlug(input: string): string {
+  const cleaned = input
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned || 'default';
+}
+
+export function makeMarkSheetId(
+  examId: string,
+  className: string,
+  shift: string,
+  section: string,
+  subjectId: string
+): string {
+  const raw = `mks_${toSafeSlug(examId)}_${toSafeSlug(className)}_${toSafeSlug(shift)}_${toSafeSlug(section)}_${toSafeSlug(subjectId)}`;
+  return raw.slice(0, 120);
+}
+
+export function makeResultId(
+  examId: string,
+  className: string,
+  shift: string,
+  section: string
+): string {
+  const raw = `res_${toSafeSlug(examId)}_${toSafeSlug(className)}_${toSafeSlug(shift)}_${toSafeSlug(section)}`;
+  return raw.slice(0, 120);
+}
+
+export function calculateGradeAndPoint(
+  pct: number,
+  gradeRules: GradeRuleItem[]
+): { grade: string; point: number } {
+  const sorted = [...gradeRules].sort((a, b) => b.minPct - a.minPct);
+  for (const rule of sorted) {
+    if (pct >= rule.minPct) {
+      return { grade: rule.grade, point: rule.point };
+    }
+  }
+  return { grade: 'F', point: 0 };
+}
+
+export function gradeFromGpa(
+  gpa: number,
+  passed: boolean,
+  gradeRules: GradeRuleItem[]
+): string {
+  if (!passed || gpa <= 0) return 'F';
+  const sorted = [...gradeRules]
+    .filter((r) => r.point > 0)
+    .sort((a, b) => b.point - a.point);
+  for (const rule of sorted) {
+    if (gpa >= rule.point) {
+      return rule.grade;
+    }
+  }
+  return 'D';
+}
+
+export function computeMarkEntry(
+  params: {
+    written: number;
+    mcq: number;
+    practical: number;
+    absent: boolean;
+    fullMarks: number;
+    passMarks: number;
+    writtenMax: number;
+    mcqMax: number;
+    practicalMax: number;
+    passMode: 'total' | 'component';
+  },
+  gradeRules: GradeRuleItem[]
+): ExamStudentMarkEntry {
+  if (params.absent) {
+    return {
+      written: 0,
+      mcq: 0,
+      practical: 0,
+      absent: true,
+      total: 0,
+      percentage: 0,
+      grade: 'F',
+      gpa: 0,
+      passed: false,
+    };
+  }
+
+  const w = Math.max(0, Math.min(params.written, params.writtenMax || params.fullMarks));
+  const m = Math.max(0, Math.min(params.mcq, params.mcqMax || params.fullMarks));
+  const p = Math.max(0, Math.min(params.practical, params.practicalMax || params.fullMarks));
+  const total = Number((w + m + p).toFixed(2));
+  const full = Math.max(1, params.fullMarks);
+  const pct = Number(((total / full) * 100).toFixed(2));
+
+  let passed = total >= params.passMarks;
+  if (passed && params.passMode === 'component') {
+    if (params.writtenMax > 0 && w < Math.floor(params.writtenMax * 0.33)) passed = false;
+    if (params.mcqMax > 0 && m < Math.floor(params.mcqMax * 0.33)) passed = false;
+    if (params.practicalMax > 0 && p < Math.floor(params.practicalMax * 0.33)) passed = false;
+  }
+
+  if (!passed) {
+    return {
+      written: w,
+      mcq: m,
+      practical: p,
+      absent: false,
+      total,
+      percentage: pct,
+      grade: 'F',
+      gpa: 0,
+      passed: false,
+    };
+  }
+
+  const { grade, point } = calculateGradeAndPoint(pct, gradeRules);
+  return {
+    written: w,
+    mcq: m,
+    practical: p,
+    absent: false,
+    total,
+    percentage: pct,
+    grade,
+    gpa: point,
+    passed: point > 0,
+  };
+}
+
+export async function getExamSetup(
+  instituteId: string,
+  instituteType: InstituteType
+): Promise<ExamSetupPayload> {
+  const existing = await getAcademicConfig<ExamSetupPayload>(instituteId, 'examSetup');
+  if (existing && Array.isArray(existing.exams)) {
+    return {
+      gradingScale: existing.gradingScale === 'cgpa4' ? 'cgpa4' : 'gpa5',
+      gradeRules:
+        Array.isArray(existing.gradeRules) && existing.gradeRules.length > 0
+          ? existing.gradeRules
+          : DEFAULT_GPA5_RULES,
+      exams: existing.exams,
+    };
+  }
+  return createDefaultExamSetup(instituteType);
+}
+
+export async function saveExamSetup(
+  institute: Institute,
+  uid: string,
+  payload: ExamSetupPayload
+): Promise<{ examSetup: ExamSetupPayload; nextStats: InstituteStats }> {
+  await saveAcademicConfig(institute.id, 'examSetup', uid, payload);
+
+  const activeExamsCount = payload.exams.filter((e) => e.active).length;
+  const nextStats: InstituteStats = {
+    ...institute.stats,
+    activeExams: activeExamsCount,
+  };
+
+  const instPath = `institutes/${institute.id}`;
+  try {
+    await updateDoc(doc(db, 'institutes', institute.id), {
+      stats: nextStats,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, instPath);
+  }
+
+  return { examSetup: payload, nextStats };
+}
+
+export async function getExamMarkSheet(
+  instituteId: string,
+  markSheetId: string
+): Promise<ExamMarkSheetDoc | null> {
+  const path = `institutes/${instituteId}/examMarkSheets/${markSheetId}`;
+  try {
+    const snap = await getDoc(doc(db, 'institutes', instituteId, 'examMarkSheets', markSheetId));
+    return snap.exists() ? (snap.data() as ExamMarkSheetDoc) : null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveExamMarkSheet(
+  instituteId: string,
+  uid: string,
+  sheetInput: Omit<ExamMarkSheetDoc, 'updatedByUid' | 'createdAt' | 'updatedAt'>
+): Promise<ExamMarkSheetDoc> {
+  const path = `institutes/${instituteId}/examMarkSheets/${sheetInput.markSheetId}`;
+  const ref = doc(db, 'institutes', instituteId, 'examMarkSheets', sheetInput.markSheetId);
+  try {
+    const existing = await getDoc(ref);
+    if (!existing.exists()) {
+      const payload: ExamMarkSheetDoc = {
+        markSheetId: sheetInput.markSheetId,
+        instituteId,
+        examId: sheetInput.examId,
+        academicYear: sheetInput.academicYear,
+        department: sheetInput.department,
+        className: sheetInput.className,
+        shift: sheetInput.shift,
+        section: sheetInput.section,
+        subjectId: sheetInput.subjectId,
+        subjectCode: sheetInput.subjectCode,
+        subjectName: sheetInput.subjectName,
+        subjectType: sheetInput.subjectType,
+        fullMarks: sheetInput.fullMarks,
+        passMarks: sheetInput.passMarks,
+        writtenMax: sheetInput.writtenMax,
+        mcqMax: sheetInput.mcqMax,
+        practicalMax: sheetInput.practicalMax,
+        entries: sheetInput.entries,
+        updatedByUid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(ref, payload);
+      return payload;
+    }
+
+    await updateDoc(ref, {
+      fullMarks: sheetInput.fullMarks,
+      passMarks: sheetInput.passMarks,
+      writtenMax: sheetInput.writtenMax,
+      mcqMax: sheetInput.mcqMax,
+      practicalMax: sheetInput.practicalMax,
+      entries: sheetInput.entries,
+      updatedByUid: uid,
+      updatedAt: serverTimestamp(),
+    });
+
+    return {
+      ...sheetInput,
+      updatedByUid: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function loadMarkSheetsForSubjects(
+  instituteId: string,
+  examId: string,
+  className: string,
+  shift: string,
+  section: string,
+  subjects: SubjectItem[]
+): Promise<ExamMarkSheetDoc[]> {
+  const results = await Promise.all(
+    subjects.map((sub) => {
+      const id = makeMarkSheetId(examId, className, shift, section, sub.id);
+      return getExamMarkSheet(instituteId, id);
+    })
+  );
+  return results.filter((docItem): docItem is ExamMarkSheetDoc => docItem !== null);
+}
+
+export async function processAndSaveExamResult(params: {
+  instituteId: string;
+  uid: string;
+  exam: ExamTermRecord;
+  className: string;
+  shift: string;
+  section: string;
+  gradingScale: GradingScale;
+  gradeRules: GradeRuleItem[];
+  students: StudentRecord[];
+  subjects: SubjectItem[];
+}): Promise<ExamResultDoc> {
+  const {
+    instituteId,
+    uid,
+    exam,
+    className,
+    shift,
+    section,
+    gradingScale,
+    gradeRules,
+    students,
+    subjects,
+  } = params;
+
+  const markSheets = await loadMarkSheetsForSubjects(
+    instituteId,
+    exam.id,
+    className,
+    shift,
+    section,
+    subjects
+  );
+
+  const activeSheets = markSheets.filter((ms) => Object.keys(ms.entries || {}).length > 0);
+  if (activeSheets.length === 0) {
+    throw new Error('No saved subject marks found for this class and section yet.');
+  }
+
+  const subjectColumns: ExamResultSubjectCol[] = activeSheets.map((ms) => ({
+    subjectId: ms.subjectId,
+    subjectCode: ms.subjectCode,
+    subjectName: ms.subjectName,
+    subjectType: ms.subjectType,
+    fullMarks: ms.fullMarks,
+    passMarks: ms.passMarks,
+  }));
+
+  const maxScalePoint = gradingScale === 'cgpa4' ? 4.0 : 5.0;
+
+  const rawRows: ExamStudentTabulationRow[] = students.map((stu) => {
+    const subjBreakdowns: Record<string, ExamStudentSubjectBreakdown> = {};
+    let totalObtained = 0;
+    let totalFull = 0;
+    let compulsoryGpaSum = 0;
+    let compulsoryCount = 0;
+    let optionalBonus = 0;
+    let allCompulsoryPassed = true;
+
+    for (const ms of activeSheets) {
+      const entry = ms.entries?.[stu.id];
+      if (!entry) continue;
+
+      subjBreakdowns[ms.subjectId] = {
+        written: entry.written,
+        mcq: entry.mcq,
+        practical: entry.practical,
+        total: entry.total,
+        fullMarks: ms.fullMarks,
+        grade: entry.grade,
+        gpa: entry.gpa,
+        absent: entry.absent,
+        passed: entry.passed,
+      };
+
+      totalObtained += entry.total;
+      totalFull += ms.fullMarks;
+
+      if (ms.subjectType === 'Optional (4th)') {
+        if (gradingScale === 'gpa5' && entry.passed) {
+          optionalBonus += Math.max(0, entry.gpa - 2.0);
+        }
+      } else {
+        compulsoryCount += 1;
+        compulsoryGpaSum += entry.gpa;
+        if (!entry.passed || entry.absent) {
+          allCompulsoryPassed = false;
+        }
+      }
+    }
+
+    const hasAnySubject = Object.keys(subjBreakdowns).length > 0;
+    const passed = hasAnySubject && compulsoryCount > 0 && allCompulsoryPassed;
+    let gpa = 0;
+    if (passed && compulsoryCount > 0) {
+      gpa = Math.min(maxScalePoint, (compulsoryGpaSum + optionalBonus) / compulsoryCount);
+      gpa = Number(gpa.toFixed(2));
+    }
+
+    const letterGrade = gradeFromGpa(gpa, passed, gradeRules);
+
+    return {
+      studentId: stu.id,
+      studentCode: stu.studentCode,
+      roll: stu.roll,
+      name: stu.name,
+      group: stu.group,
+      subjects: subjBreakdowns,
+      totalObtained: Number(totalObtained.toFixed(2)),
+      totalFull,
+      gpa,
+      letterGrade,
+      passed,
+      meritPosition: 0,
+    };
+  });
+
+  // Rank passed students by GPA desc, Total Obtained desc, Roll asc
+  const passedSorted = rawRows
+    .filter((r) => r.passed)
+    .sort((a, b) => {
+      if (b.gpa !== a.gpa) return b.gpa - a.gpa;
+      if (b.totalObtained !== a.totalObtained) return b.totalObtained - a.totalObtained;
+      return (Number(a.roll) || 999999) - (Number(b.roll) || 999999);
+    });
+
+  const rankById = new Map<string, number>();
+  passedSorted.forEach((r, idx) => {
+    rankById.set(r.studentId, idx + 1);
+  });
+
+  const rows: ExamStudentTabulationRow[] = rawRows
+    .map((r) => ({
+      ...r,
+      meritPosition: rankById.get(r.studentId) || 0,
+    }))
+    .sort((a, b) => (Number(a.roll) || 999999) - (Number(b.roll) || 999999));
+
+  const passedCount = rows.filter((r) => r.passed).length;
+  const totalAppeared = rows.filter((r) => Object.keys(r.subjects).length > 0).length;
+  const failedCount = Math.max(0, totalAppeared - passedCount);
+  const highestTotal = rows.reduce((max, r) => Math.max(max, r.totalObtained), 0);
+
+  const summary: ExamResultSummary = {
+    totalAppeared,
+    passedCount,
+    failedCount,
+    passRate: totalAppeared > 0 ? Math.round((passedCount / totalAppeared) * 100) : 0,
+    highestTotal,
+  };
+
+  const resultId = makeResultId(exam.id, className, shift, section);
+  const path = `institutes/${instituteId}/examResults/${resultId}`;
+  const ref = doc(db, 'institutes', instituteId, 'examResults', resultId);
+
+  try {
+    const existing = await getDoc(ref);
+    if (!existing.exists()) {
+      const payload: ExamResultDoc = {
+        resultId,
+        instituteId,
+        examId: exam.id,
+        examTitle: exam.title,
+        academicYear: exam.academicYear,
+        department: exam.department,
+        className,
+        shift,
+        section,
+        gradingScale,
+        subjectColumns,
+        rows,
+        summary,
+        published: exam.published,
+        processedByUid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(ref, payload);
+      return payload;
+    }
+
+    const existingData = existing.data() as ExamResultDoc;
+    await updateDoc(ref, {
+      examTitle: exam.title,
+      gradingScale,
+      subjectColumns,
+      rows,
+      summary,
+      published: existingData.published,
+      processedByUid: uid,
+      updatedAt: serverTimestamp(),
+    });
+
+    return {
+      resultId,
+      instituteId,
+      examId: exam.id,
+      examTitle: exam.title,
+      academicYear: exam.academicYear,
+      department: exam.department,
+      className,
+      shift,
+      section,
+      gradingScale,
+      subjectColumns,
+      rows,
+      summary,
+      published: existingData.published,
+      processedByUid: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function getExamResult(
+  instituteId: string,
+  resultId: string
+): Promise<ExamResultDoc | null> {
+  const path = `institutes/${instituteId}/examResults/${resultId}`;
+  try {
+    const snap = await getDoc(doc(db, 'institutes', instituteId, 'examResults', resultId));
+    return snap.exists() ? (snap.data() as ExamResultDoc) : null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function togglePublishExamResult(
+  instituteId: string,
+  uid: string,
+  resultId: string,
+  published: boolean
+): Promise<void> {
+  const path = `institutes/${instituteId}/examResults/${resultId}`;
+  try {
+    await updateDoc(doc(db, 'institutes', instituteId, 'examResults', resultId), {
+      published,
+      processedByUid: uid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}

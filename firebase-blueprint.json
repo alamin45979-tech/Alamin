@@ -1,0 +1,1386 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Verified portal user profile storing active institute selection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "activeInstituteId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "activeInstituteId", "createdAt", "updatedAt"]
+    },
+    "Institute": {
+      "title": "Institute",
+      "description": "Multi-tenant client educational institution managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "nameBn": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional institute name in Bengali."
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional district name."
+        },
+        "upazila": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional upazila or thana name."
+        },
+        "instituteType": {
+          "type": "string",
+          "enum": ["School", "High School", "College", "Madrasah", "Combined"]
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "principalName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "logoInitials": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 120000,
+          "description": "Optional compressed data URL for the institute logo uploaded from device storage."
+        },
+        "principalPhotoUrl": {
+          "type": "string",
+          "maxLength": 120000,
+          "description": "Optional compressed data URL for the principal or admin profile photo."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "subscriptionExpiresAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "studentLimit": {
+          "type": "number"
+        },
+        "smsBalanceMasking": {
+          "type": "number"
+        },
+        "smsBalanceNonMasking": {
+          "type": "number"
+        },
+        "smsRate": {
+          "type": "number"
+        },
+        "portalUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "enabledModules": {
+          "type": "array"
+        },
+        "stats": {
+          "type": "object"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "instituteType",
+        "address",
+        "email",
+        "phone",
+        "principalName",
+        "logoInitials",
+        "status",
+        "planName",
+        "subscriptionExpiresAt",
+        "studentLimit",
+        "smsBalanceMasking",
+        "smsBalanceNonMasking",
+        "smsRate",
+        "portalUsername",
+        "enabledModules",
+        "stats",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InstituteClaim": {
+      "title": "Institute Claim",
+      "description": "Hashed credential lookup record generated by Super Admin for institute portal activation.",
+      "type": "object",
+      "properties": {
+        "claimId": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "teacher", "accountant", "staff"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "claimId",
+        "instituteId",
+        "instituteName",
+        "username",
+        "role",
+        "active",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InstituteMember": {
+      "title": "Institute Member",
+      "description": "Verified member record binding a user account to a specific institute and role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "teacher", "accountant", "staff"]
+        },
+        "claimId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "instituteId",
+        "email",
+        "displayName",
+        "username",
+        "role",
+        "claimId",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AcademicConfig": {
+      "title": "Academic Configuration",
+      "description": "Master settings document storing academic structure, class mappings, subjects, calendar, or student registry index.",
+      "type": "object",
+      "properties": {
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "configType": {
+          "type": "string",
+          "enum": [
+            "master",
+            "mappings",
+            "subjects",
+            "calendar",
+            "studentIndex",
+            "hrDirectory",
+            "hrAssignments",
+            "rolePermissions",
+            "examSetup",
+            "feeConfig",
+            "accountsSetup",
+            "routineConfig",
+            "layoutConfig",
+            "smsConfig",
+            "admissionConfig"
+          ]
+        },
+        "payload": {
+          "type": "object"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["instituteId", "configType", "payload", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "StudentRegistry": {
+      "title": "Student Registry",
+      "description": "Partitioned student roster bucket grouped by academic year, department, and class.",
+      "type": "object",
+      "properties": {
+        "registryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "students": {
+          "type": "array"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "registryId",
+        "instituteId",
+        "academicYear",
+        "department",
+        "className",
+        "students",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceSheet": {
+      "title": "Attendance Sheet",
+      "description": "Daily or exam attendance sheet for a specific date and class-shift-section.",
+      "type": "object",
+      "properties": {
+        "sheetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "attendanceMode": {
+          "type": "string",
+          "enum": ["daily", "exam"]
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shift": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "records": {
+          "type": "object"
+        },
+        "summary": {
+          "type": "object"
+        },
+        "markedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sheetId",
+        "instituteId",
+        "date",
+        "attendanceMode",
+        "academicYear",
+        "department",
+        "className",
+        "shift",
+        "section",
+        "records",
+        "summary",
+        "markedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceSummary": {
+      "title": "Attendance Summary",
+      "description": "Monthly attendance rollup per institute for fast daily dashboard charts and section reports.",
+      "type": "object",
+      "properties": {
+        "monthId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dailyTotals": {
+          "type": "object"
+        },
+        "sheetIndex": {
+          "type": "object"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "monthId",
+        "instituteId",
+        "dailyTotals",
+        "sheetIndex",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaveRecord": {
+      "title": "Leave Record",
+      "description": "Annual student leave types and leave applications.",
+      "type": "object",
+      "properties": {
+        "yearId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leaveTypes": {
+          "type": "array"
+        },
+        "applications": {
+          "type": "array"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "yearId",
+        "instituteId",
+        "leaveTypes",
+        "applications",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffAttendanceSheet": {
+      "title": "Staff Attendance Sheet",
+      "description": "Daily staff and teacher attendance sheet per institute.",
+      "type": "object",
+      "properties": {
+        "sheetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "records": {
+          "type": "object"
+        },
+        "summary": {
+          "type": "object"
+        },
+        "markedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sheetId",
+        "instituteId",
+        "date",
+        "records",
+        "summary",
+        "markedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffLeaveRecord": {
+      "title": "Staff Leave Record",
+      "description": "Annual staff and teacher leave types and leave applications.",
+      "type": "object",
+      "properties": {
+        "yearId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leaveTypes": {
+          "type": "array"
+        },
+        "applications": {
+          "type": "array"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "yearId",
+        "instituteId",
+        "leaveTypes",
+        "applications",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayrollSheet": {
+      "title": "Payroll Sheet",
+      "description": "Monthly staff and teacher salary sheet, adjustments, and disbursement logs.",
+      "type": "object",
+      "properties": {
+        "monthId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthLabel": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "entries": {
+          "type": "array"
+        },
+        "totalNetPay": {
+          "type": "number"
+        },
+        "totalPaid": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "monthId",
+        "instituteId",
+        "monthLabel",
+        "entries",
+        "totalNetPay",
+        "totalPaid",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamMarkSheet": {
+      "title": "Exam Mark Sheet",
+      "description": "Subject-wise marks entered for an exam, class, shift, and section.",
+      "type": "object",
+      "properties": {
+        "markSheetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shift": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subjectCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "subjectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subjectType": {
+          "type": "string",
+          "enum": ["Compulsory", "Group", "Optional (4th)", "Practical"]
+        },
+        "fullMarks": {
+          "type": "number"
+        },
+        "passMarks": {
+          "type": "number"
+        },
+        "writtenMax": {
+          "type": "number"
+        },
+        "mcqMax": {
+          "type": "number"
+        },
+        "practicalMax": {
+          "type": "number"
+        },
+        "entries": {
+          "type": "object"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "markSheetId",
+        "instituteId",
+        "examId",
+        "academicYear",
+        "department",
+        "className",
+        "shift",
+        "section",
+        "subjectId",
+        "subjectCode",
+        "subjectName",
+        "subjectType",
+        "fullMarks",
+        "passMarks",
+        "writtenMax",
+        "mcqMax",
+        "practicalMax",
+        "entries",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamResult": {
+      "title": "Exam Result Tabulation",
+      "description": "Processed class-section tabulation, merit ranking, and GPA/CGPA summary.",
+      "type": "object",
+      "properties": {
+        "resultId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "examTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shift": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "gradingScale": {
+          "type": "string",
+          "enum": ["gpa5", "cgpa4"]
+        },
+        "subjectColumns": {
+          "type": "array"
+        },
+        "rows": {
+          "type": "array"
+        },
+        "summary": {
+          "type": "object"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "processedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "resultId",
+        "instituteId",
+        "examId",
+        "examTitle",
+        "academicYear",
+        "department",
+        "className",
+        "shift",
+        "section",
+        "gradingScale",
+        "subjectColumns",
+        "rows",
+        "summary",
+        "published",
+        "processedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeeLedger": {
+      "title": "Class Fee Ledger",
+      "description": "Partitioned student fee collection receipts and monthly rollups per academic year, department, and class.",
+      "type": "object",
+      "properties": {
+        "ledgerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "receipts": {
+          "type": "array"
+        },
+        "totalCollectedYear": {
+          "type": "number"
+        },
+        "monthTotals": {
+          "type": "object"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ledgerId",
+        "instituteId",
+        "academicYear",
+        "department",
+        "className",
+        "receipts",
+        "totalCollectedYear",
+        "monthTotals",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccountLedger": {
+      "title": "Monthly General Account Ledger",
+      "description": "Monthly income, expense, and fund transfer vouchers for general accounting and cash flow reporting.",
+      "type": "object",
+      "properties": {
+        "monthId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthLabel": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "vouchers": {
+          "type": "array"
+        },
+        "totalIncome": {
+          "type": "number"
+        },
+        "totalExpense": {
+          "type": "number"
+        },
+        "netBalance": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "monthId",
+        "instituteId",
+        "monthLabel",
+        "vouchers",
+        "totalIncome",
+        "totalExpense",
+        "netBalance",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SmsLog": {
+      "title": "Annual SMS Dispatch Log",
+      "description": "SMS campaign dispatch logs and credit usage per institute and year.",
+      "type": "object",
+      "properties": {
+        "yearId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "logs": {
+          "type": "array"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "yearId",
+        "instituteId",
+        "logs",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdmissionRecord": {
+      "title": "Online Admission Applications",
+      "description": "Yearly admission applicant records and enrollment statuses.",
+      "type": "object",
+      "properties": {
+        "yearId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instituteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applications": {
+          "type": "array"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "yearId",
+        "instituteId",
+        "applications",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlatformLandingConfig": {
+      "title": "Platform Landing Configuration",
+      "description": "Public gateway screen branding and Super Admin contact options displayed before login.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "portalSubtitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "welcomeBadgeText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "productByLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "copyrightText": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "portalLogoDataUrl": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "companyLogoDataUrl": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "portalTitle",
+        "portalSubtitle",
+        "welcomeBadgeText",
+        "productByLabel",
+        "companyName",
+        "copyrightText",
+        "portalLogoDataUrl",
+        "companyLogoDataUrl",
+        "phone",
+        "whatsapp",
+        "email",
+        "facebookUrl",
+        "youtubeUrl",
+        "linkedinUrl",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user portal preferences and active institute selection."
+    },
+    "/institutes/{instituteId}": {
+      "schema": { "$ref": "#/entities/Institute" },
+      "description": "Registered educational institutions and their subscription/module controls."
+    },
+    "/instituteClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/InstituteClaim" },
+      "description": "Opaque SHA-256 credential claim records for onboarding institute accounts."
+    },
+    "/institutes/{instituteId}/members/{userId}": {
+      "schema": { "$ref": "#/entities/InstituteMember" },
+      "description": "Tenant membership and RBAC role assignments."
+    },
+    "/institutes/{instituteId}/academicConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AcademicConfig" },
+      "description": "Master academic structure, class mappings, subject setup, calendar, student index, HR directory/assignments, role permissions, and exam setup."
+    },
+    "/institutes/{instituteId}/studentRegistries/{registryId}": {
+      "schema": { "$ref": "#/entities/StudentRegistry" },
+      "description": "Partitioned student rosters per year, department, and class."
+    },
+    "/institutes/{instituteId}/attendanceSheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/AttendanceSheet" },
+      "description": "Daily and exam-wise student attendance sheets."
+    },
+    "/institutes/{instituteId}/attendanceSummaries/{monthId}": {
+      "schema": { "$ref": "#/entities/AttendanceSummary" },
+      "description": "Monthly attendance summaries for dashboard and reporting."
+    },
+    "/institutes/{instituteId}/leaveRecords/{yearId}": {
+      "schema": { "$ref": "#/entities/LeaveRecord" },
+      "description": "Student leave types and leave approval logs."
+    },
+    "/institutes/{instituteId}/staffAttendance/{sheetId}": {
+      "schema": { "$ref": "#/entities/StaffAttendanceSheet" },
+      "description": "Daily staff and teacher attendance records."
+    },
+    "/institutes/{instituteId}/staffLeaveRecords/{yearId}": {
+      "schema": { "$ref": "#/entities/StaffLeaveRecord" },
+      "description": "Staff leave types and annual leave applications."
+    },
+    "/institutes/{instituteId}/payrollSheets/{monthId}": {
+      "schema": { "$ref": "#/entities/PayrollSheet" },
+      "description": "Monthly payroll calculations and salary disbursement statuses."
+    },
+    "/institutes/{instituteId}/examMarkSheets/{markSheetId}": {
+      "schema": { "$ref": "#/entities/ExamMarkSheet" },
+      "description": "Subject-wise marks entered for each exam, class, shift, and section."
+    },
+    "/institutes/{instituteId}/examResults/{resultId}": {
+      "schema": { "$ref": "#/entities/ExamResult" },
+      "description": "Processed class-section tabulation sheets, merit ranks, and GPA/CGPA summaries."
+    },
+    "/institutes/{instituteId}/feeLedgers/{ledgerId}": {
+      "schema": { "$ref": "#/entities/FeeLedger" },
+      "description": "Partitioned student fee payment receipts and monthly totals per academic year, department, and class."
+    },
+    "/institutes/{instituteId}/accountLedgers/{monthId}": {
+      "schema": { "$ref": "#/entities/AccountLedger" },
+      "description": "Monthly income, expense, and fund transfer vouchers for general accounts and balance sheet reports."
+    },
+    "/institutes/{instituteId}/smsLogs/{yearId}": {
+      "schema": { "$ref": "#/entities/SmsLog" },
+      "description": "Annual bulk SMS dispatch logs and credit consumption tracking."
+    },
+    "/institutes/{instituteId}/admissionApps/{yearId}": {
+      "schema": { "$ref": "#/entities/AdmissionRecord" },
+      "description": "Yearly online admission applications and enrollment approvals."
+    },
+    "/platformConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformLandingConfig" },
+      "description": "Public gateway landing screen branding and Super Admin contact configuration."
+    }
+  }
+}

@@ -1,0 +1,296 @@
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, signInAnonymously, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { LoginScreen } from './components/LoginScreen';
+import { PortalWorkspace } from './components/PortalWorkspace';
+import { SuperAdminConsole } from './components/SuperAdminConsole';
+import { createDefaultPlatformLandingConfig } from './lib/defaults';
+import { auth, googleAuthProvider } from './lib/firebase';
+import { LanguageProvider, useLanguage } from './lib/i18n';
+import {
+  claimInstituteWithCredentials,
+  ensureUserProfile,
+  getInstituteById,
+  getMemberRecord,
+  getPlatformLandingConfig,
+  isSuperAdminUser,
+  listAllInstitutes,
+} from './services/portalService';
+import type { Institute, InstituteMember, PlatformLandingConfig } from './types/portal';
+
+function PortalApp() {
+  const { tx } = useLanguage();
+  const [authReady, setAuthReady] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [institutes, setInstitutes] = useState<Institute[]>([]);
+  const [loadingInstitutes, setLoadingInstitutes] = useState(false);
+
+  const [activeInstitute, setActiveInstitute] = useState<Institute | null>(null);
+  const [activeMember, setActiveMember] = useState<InstituteMember | null>(null);
+  const [isSupportMode, setIsSupportMode] = useState(false);
+  const [landingConfig, setLandingConfig] = useState<PlatformLandingConfig>(() => ({
+    ...createDefaultPlatformLandingConfig(),
+    updatedByUid: 'system',
+  }));
+
+  useEffect(() => {
+    let active = true;
+    getPlatformLandingConfig()
+      .then((cfg) => {
+        if (active) setLandingConfig(cfg);
+      })
+      .catch(() => {
+        // Fallback silently to defaults if config doc is not yet initialized
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshSuperAdminData = useCallback(async () => {
+    setLoadingInstitutes(true);
+    try {
+      const list = await listAllInstitutes();
+      setInstitutes(list);
+    } finally {
+      setLoadingInstitutes(false);
+    }
+  }, []);
+
+  const syncSignedInUser = useCallback(
+    async (user: User) => {
+      const superAdminFlag = isSuperAdminUser(user);
+      setIsSuperAdmin(superAdminFlag);
+
+      if (superAdminFlag) {
+        // Trigger data load in background so Super Admin Console appears immediately
+        void ensureUserProfile(user).catch(() => undefined);
+        void refreshSuperAdminData();
+        return;
+      }
+
+      const profile = await ensureUserProfile(user);
+      if (profile.activeInstituteId) {
+        const [inst, mem] = await Promise.all([
+          getInstituteById(profile.activeInstituteId),
+          getMemberRecord(profile.activeInstituteId, user.uid),
+        ]);
+        if (inst && mem && mem.active) {
+          setActiveInstitute(inst);
+          setActiveMember(mem);
+          setIsSupportMode(false);
+          return;
+        }
+      }
+      setActiveInstitute(null);
+      setActiveMember(null);
+    },
+    [refreshSuperAdminData]
+  );
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
+      setAuthError(null);
+      if (user) {
+        setIsSuperAdmin(isSuperAdminUser(user));
+        setAuthReady(true);
+        try {
+          await syncSignedInUser(user);
+        } catch (err) {
+          setAuthError(err instanceof Error ? err.message : 'Failed to load portal session.');
+        }
+      } else {
+        setIsSuperAdmin(false);
+        setInstitutes([]);
+        setActiveInstitute(null);
+        setActiveMember(null);
+        setIsSupportMode(false);
+        setAuthReady(true);
+      }
+    });
+    return () => unsub();
+  }, [syncSignedInUser]);
+
+  const handleGoogleLogin = async () => {
+    setBusy(true);
+    setAuthError(null);
+    try {
+      const cred = await signInWithPopup(auth, googleAuthProvider);
+      if (isSuperAdminUser(cred.user)) {
+        setCurrentUser(cred.user);
+        setIsSuperAdmin(true);
+        return;
+      }
+      await syncSignedInUser(cred.user);
+      const profile = await ensureUserProfile(cred.user);
+      if (!profile.activeInstituteId) {
+        setAuthError(
+          tx(
+            'Your Google account is verified, but not yet linked to an institute. Enter the Institute Username and Password issued by the Super Admin above.',
+            'আপনার গুগল অ্যাকাউন্ট যাচাই হয়েছে, তবে এখনো কোনো প্রতিষ্ঠানের সাথে যুক্ত নয়। অনুগ্রহ করে সুপার অ্যাডমিনের দেওয়া ইউজারনেম ও পাসওয়ার্ড দিয়ে লগইন করুন।'
+          )
+        );
+      }
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : tx('Google sign-in failed.', 'গুগল সাইন-ইন ব্যর্থ হয়েছে।')
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleInstituteCredentialLogin = async (username: string, password: string) => {
+    setBusy(true);
+    setAuthError(null);
+    let createdAnonSession = false;
+    try {
+      let user = auth.currentUser;
+      if (!user) {
+        const cred = await signInAnonymously(auth);
+        user = cred.user;
+        createdAnonSession = true;
+      }
+      await ensureUserProfile(user);
+      const { institute, member } = await claimInstituteWithCredentials(user, username, password);
+      setActiveInstitute(institute);
+      setActiveMember(member);
+      setIsSupportMode(false);
+    } catch (err) {
+      if (createdAnonSession && auth.currentUser?.isAnonymous) {
+        await signOut(auth).catch(() => undefined);
+      }
+      const msg =
+        err instanceof Error
+          ? err.message
+          : tx('Unable to verify institute credentials.', 'প্রতিষ্ঠানের তথ্য যাচাই করা যায়নি।');
+      if (msg === 'INVALID_CREDENTIALS') {
+        setAuthError(
+          tx(
+            'Invalid Institute Username or Password. Please verify with your Super Admin.',
+            'ইউজারনেম অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে সুপার অ্যাডমিনের সাথে যোগাযোগ করুন।'
+          )
+        );
+      } else if (msg === 'CREDENTIAL_INACTIVE') {
+        setAuthError(
+          tx(
+            'These credentials have been deactivated. Please request updated credentials.',
+            'এই লগইন তথ্য নিষ্ক্রিয় করা হয়েছে। নতুন পাসওয়ার্ডের জন্য যোগাযোগ করুন।'
+          )
+        );
+      } else if (msg.includes('Missing or insufficient permissions')) {
+        setAuthError(
+          tx(
+            'This institute workspace is currently suspended or access is restricted. Contact your administrator.',
+            'এই প্রতিষ্ঠানের পোর্টালটি সাময়িকভাবে স্থগিত বা সীমাবদ্ধ রয়েছে। প্রশাসকের সাথে যোগাযোগ করুন।'
+          )
+        );
+      } else {
+        setAuthError(msg);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setBusy(true);
+    try {
+      await signOut(auth);
+      setActiveInstitute(null);
+      setActiveMember(null);
+      setIsSupportMode(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleOpenInstitutePortal = async (institute: Institute) => {
+    setActiveInstitute(institute);
+    setActiveMember(null);
+    setIsSupportMode(true);
+  };
+
+  const handleExitSupportMode = () => {
+    setActiveInstitute(null);
+    setIsSupportMode(false);
+    void refreshSuperAdminData();
+  };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-sm font-medium text-slate-600">
+          {tx('Loading Institute Portal...', 'ইনস্টিটিউট পোর্টাল লোড হচ্ছে...')}
+        </div>
+      </div>
+    );
+  }
+
+  if (currentUser && activeInstitute) {
+    return (
+      <PortalWorkspace
+        institute={activeInstitute}
+        currentUid={currentUser.uid}
+        currentEmail={currentUser.email || activeMember?.username || activeInstitute.portalUsername}
+        currentDisplayName={
+          isSupportMode
+            ? tx('Super Admin', 'সুপার অ্যাডমিন')
+            : activeMember?.displayName || activeInstitute.principalName || activeInstitute.name
+        }
+        currentRole={isSupportMode ? 'superadmin' : activeMember?.role || 'staff'}
+        isSupportMode={isSupportMode}
+        onExitSupportMode={handleExitSupportMode}
+        onSignOut={handleSignOut}
+        onInstitutePatched={(patch) =>
+          setActiveInstitute((prev) => (prev ? { ...prev, ...patch } : prev))
+        }
+      />
+    );
+  }
+
+  if (currentUser && isSuperAdmin) {
+    return (
+      <SuperAdminConsole
+        superAdminUid={currentUser.uid}
+        superAdminEmail={currentUser.email || ''}
+        institutes={institutes}
+        loading={loadingInstitutes}
+        landingConfig={landingConfig}
+        onLandingConfigUpdated={setLandingConfig}
+        onRefresh={refreshSuperAdminData}
+        onOpenInstitutePortal={handleOpenInstitutePortal}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
+
+  return (
+    <LoginScreen
+      loading={busy}
+      error={authError}
+      signedInEmail={currentUser?.email || null}
+      landingConfig={landingConfig}
+      onInstituteCredentialLogin={handleInstituteCredentialLogin}
+      onGoogleLogin={handleGoogleLogin}
+      onSignOut={handleSignOut}
+    />
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <LanguageProvider>
+        <PortalApp />
+      </LanguageProvider>
+    </ErrorBoundary>
+  );
+}

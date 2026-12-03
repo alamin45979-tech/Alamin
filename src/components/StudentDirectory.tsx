@@ -1,0 +1,823 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowRightLeft,
+  CheckCircle2,
+  Download,
+  Edit3,
+  Printer,
+  Search,
+  Users,
+  X,
+} from 'lucide-react';
+import { promoteStudentsBatch, updateOrMoveStudent } from '../services/studentService';
+import type {
+  AcademicMasterPayload,
+  Institute,
+  InstituteStats,
+  StudentCategory,
+  StudentGender,
+  StudentRecord,
+  StudentReligion,
+} from '../types/portal';
+
+interface StudentDirectoryProps {
+  mode: 'stu-directory' | 'stu-promotion';
+  institute: Institute;
+  currentUid: string;
+  masterConfig: AcademicMasterPayload;
+  students: StudentRecord[];
+  onStudentsUpdated: (allStudents: StudentRecord[], nextStats: InstituteStats) => void;
+  onGoEnroll: () => void;
+}
+
+export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
+  mode,
+  institute,
+  currentUid,
+  masterConfig,
+  students,
+  onStudentsUpdated,
+  onGoEnroll,
+}) => {
+  const [subTab, setSubTab] = useState<'list' | 'summary'>('list');
+  const [search, setSearch] = useState('');
+  const [yearFilter, setYearFilter] = useState<string>('ALL');
+  const [deptFilter, setDeptFilter] = useState<string>('ALL');
+  const [classFilter, setClassFilter] = useState<string>('ALL');
+  const [sectionFilter, setSectionFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'active' | 'inactive'>('ALL');
+
+  const [editTarget, setEditTarget] = useState<StudentRecord | null>(null);
+  const [editForm, setEditForm] = useState<StudentRecord | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Promotion State
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [targetYear, setTargetYear] = useState(masterConfig.academicYears[0] || '2026');
+  const [targetSession, setTargetSession] = useState(masterConfig.sessions[0] || 'N/A');
+  const [targetDept, setTargetDept] = useState(masterConfig.departments[0] || 'School');
+  const [targetClass, setTargetClass] = useState(masterConfig.classes[1] || masterConfig.classes[0] || 'Seven');
+  const [targetShift, setTargetShift] = useState(masterConfig.shifts[0] || 'Day');
+  const [targetSection, setTargetSection] = useState(masterConfig.sections[0] || 'A');
+  const [targetGroup, setTargetGroup] = useState(masterConfig.groups[0] || 'Common');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return students
+      .filter((s) => {
+        if (yearFilter !== 'ALL' && s.academicYear !== yearFilter) return false;
+        if (deptFilter !== 'ALL' && s.department !== deptFilter) return false;
+        if (classFilter !== 'ALL' && s.className !== classFilter) return false;
+        if (sectionFilter !== 'ALL' && s.section !== sectionFilter) return false;
+        if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
+        if (!q) return true;
+        return (
+          s.name.toLowerCase().includes(q) ||
+          s.studentCode.toLowerCase().includes(q) ||
+          s.roll.toLowerCase().includes(q) ||
+          s.guardianPhone.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => Number(a.roll || 0) - Number(b.roll || 0));
+  }, [students, search, yearFilter, deptFilter, classFilter, sectionFilter, statusFilter]);
+
+  const summaryRows = useMemo(() => {
+    const groups = new Map<
+      string,
+      {
+        department: string;
+        className: string;
+        total: number;
+        active: number;
+        male: number;
+        female: number;
+        islam: number;
+        hinduism: number;
+        otherReligion: number;
+      }
+    >();
+
+    for (const s of filtered) {
+      const key = `${s.department}__${s.className}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          department: s.department,
+          className: s.className,
+          total: 0,
+          active: 0,
+          male: 0,
+          female: 0,
+          islam: 0,
+          hinduism: 0,
+          otherReligion: 0,
+        });
+      }
+      const g = groups.get(key)!;
+      g.total += 1;
+      if (s.status === 'active') g.active += 1;
+      if (s.gender === 'Male') g.male += 1;
+      else if (s.gender === 'Female') g.female += 1;
+      if (s.religion === 'Islam') g.islam += 1;
+      else if (s.religion === 'Hinduism') g.hinduism += 1;
+      else g.otherReligion += 1;
+    }
+
+    return Array.from(groups.values());
+  }, [filtered]);
+
+  const handleExportCsv = () => {
+    const header =
+      'StudentID,Roll,Name,Year,Department,Class,Shift,Section,Group,Gender,Religion,Guardian,Mobile,Status\n';
+    const body = filtered
+      .map(
+        (s) =>
+          `"${s.studentCode}","${s.roll}","${s.name}","${s.academicYear}","${s.department}","${s.className}","${s.shift}","${s.section}","${s.group}","${s.gender}","${s.religion}","${s.guardianName}","${s.guardianPhone}","${s.status}"`
+      )
+      .join('\n');
+    const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `students_${institute.code}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget || !editForm) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const { allStudents, nextStats } = await updateOrMoveStudent(
+        institute,
+        currentUid,
+        editTarget,
+        editForm
+      );
+      onStudentsUpdated(allStudents, nextStats);
+      setEditTarget(null);
+      setEditForm(null);
+      setFeedback({ type: 'success', text: `Updated profile for ${editForm.name}.` });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update student.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filtered.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filtered.map((s) => s.id));
+    }
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handlePromoteSelected = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedIds.length === 0) {
+      setFeedback({ type: 'error', text: 'Select at least one student to promote or transfer.' });
+      return;
+    }
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const { allStudents, nextStats } = await promoteStudentsBatch(
+        institute,
+        currentUid,
+        selectedIds,
+        {
+          academicYear: targetYear,
+          session: targetSession,
+          department: targetDept,
+          className: targetClass,
+          shift: targetShift,
+          section: targetSection,
+          group: targetGroup,
+        }
+      );
+      onStudentsUpdated(allStudents, nextStats);
+      setSelectedIds([]);
+      setFeedback({
+        type: 'success',
+        text: `Promoted ${selectedIds.length} student(s) to ${targetDept} · ${targetClass} (${targetYear}).`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to promote students.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-base font-bold text-slate-900">
+            {mode === 'stu-promotion'
+              ? 'Student Promotion & Pushback'
+              : 'Student Directory & Summary Reports'}
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {mode === 'stu-promotion'
+              ? 'Select students from the current roster and move them to the next academic year, class, or section.'
+              : 'Search, edit profiles, toggle active status, or inspect gender and religion summaries.'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {mode === 'stu-directory' && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {mode === 'stu-directory' && (
+        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl w-fit">
+          <button
+            type="button"
+            onClick={() => setSubTab('list')}
+            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+              subTab === 'list' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Student List ({filtered.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('summary')}
+            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+              subTab === 'summary' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Gender & Religion Summary
+          </button>
+        </div>
+      )}
+
+      {/* Filter Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+        <div className="lg:col-span-2 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, ID, roll, or mobile..."
+            className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg"
+          />
+        </div>
+        <select
+          value={yearFilter}
+          onChange={(e) => setYearFilter(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="ALL">All Years</option>
+          {masterConfig.academicYears.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+        <select
+          value={deptFilter}
+          onChange={(e) => setDeptFilter(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="ALL">All Departments</option>
+          {masterConfig.departments.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+        <select
+          value={classFilter}
+          onChange={(e) => setClassFilter(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="ALL">All Classes</option>
+          {masterConfig.classes.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            value={sectionFilter}
+            onChange={(e) => setSectionFilter(e.target.value)}
+            className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+          >
+            <option value="ALL">Sec: All</option>
+            {masterConfig.sections.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'active' | 'inactive')}
+            className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+          >
+            <option value="ALL">All</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      {students.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center max-w-lg mx-auto">
+          <Users className="w-8 h-8 text-[#0f8f7f] mx-auto mb-3" />
+          <h3 className="text-sm font-bold text-slate-900">No students enrolled yet</h3>
+          <p className="text-xs text-slate-500 mt-1 mb-4">
+            Start by admitting students manually or uploading a CSV roster.
+          </p>
+          <button
+            type="button"
+            onClick={onGoEnroll}
+            className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+          >
+            Go to Student Enrollment
+          </button>
+        </div>
+      ) : (
+        <>
+          {mode === 'stu-promotion' && (
+            <form
+              onSubmit={handlePromoteSelected}
+              className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ArrowRightLeft className="w-4 h-4 text-[#0f8f7f]" />
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Target Class for Promotion ({selectedIds.length} selected)
+                  </h2>
+                </div>
+                <button
+                  type="submit"
+                  disabled={saving || selectedIds.length === 0}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-50 rounded-lg"
+                >
+                  {saving ? 'Promoting...' : `Promote Selected (${selectedIds.length})`}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                <select
+                  value={targetYear}
+                  onChange={(e) => setTargetYear(e.target.value)}
+                  className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  {masterConfig.academicYears.map((y) => (
+                    <option key={y} value={y}>
+                      Year: {y}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={targetSession}
+                  onChange={(e) => setTargetSession(e.target.value)}
+                  className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  {masterConfig.sessions.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={targetDept}
+                  onChange={(e) => setTargetDept(e.target.value)}
+                  className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  {masterConfig.departments.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={targetClass}
+                  onChange={(e) => setTargetClass(e.target.value)}
+                  className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  {masterConfig.classes.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={targetShift}
+                  onChange={(e) => setTargetShift(e.target.value)}
+                  className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  {masterConfig.shifts.map((sh) => (
+                    <option key={sh} value={sh}>
+                      {sh}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={targetSection}
+                  onChange={(e) => setTargetSection(e.target.value)}
+                  className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  {masterConfig.sections.map((sec) => (
+                    <option key={sec} value={sec}>
+                      Sec {sec}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={targetGroup}
+                  onChange={(e) => setTargetGroup(e.target.value)}
+                  className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  {masterConfig.groups.map((grp) => (
+                    <option key={grp} value={grp}>
+                      {grp}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </form>
+          )}
+
+          {mode === 'stu-directory' && subTab === 'summary' ? (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                      <th className="py-3 px-4">Department</th>
+                      <th className="py-3 px-4">Class / Year</th>
+                      <th className="py-3 px-4 text-right">Total</th>
+                      <th className="py-3 px-4 text-right">Active</th>
+                      <th className="py-3 px-4 text-right">Male</th>
+                      <th className="py-3 px-4 text-right">Female</th>
+                      <th className="py-3 px-4 text-right">Islam</th>
+                      <th className="py-3 px-4 text-right">Hinduism</th>
+                      <th className="py-3 px-4 text-right">Other</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {summaryRows.map((r, i) => (
+                      <tr key={i}>
+                        <td className="py-3 px-4 font-semibold text-slate-900">{r.department}</td>
+                        <td className="py-3 px-4 text-slate-800">{r.className}</td>
+                        <td className="py-3 px-4 text-right font-mono-num font-bold">{r.total}</td>
+                        <td className="py-3 px-4 text-right font-mono-num text-emerald-700">{r.active}</td>
+                        <td className="py-3 px-4 text-right font-mono-num">{r.male}</td>
+                        <td className="py-3 px-4 text-right font-mono-num">{r.female}</td>
+                        <td className="py-3 px-4 text-right font-mono-num">{r.islam}</td>
+                        <td className="py-3 px-4 text-right font-mono-num">{r.hinduism}</td>
+                        <td className="py-3 px-4 text-right font-mono-num">{r.otherReligion}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                      {mode === 'stu-promotion' && (
+                        <th className="py-3 px-4 w-10">
+                          <input
+                            type="checkbox"
+                            checked={filtered.length > 0 && selectedIds.length === filtered.length}
+                            onChange={toggleSelectAll}
+                            className="accent-[#0f8f7f]"
+                          />
+                        </th>
+                      )}
+                      <th className="py-3 px-4">Student ID</th>
+                      <th className="py-3 px-4">Roll</th>
+                      <th className="py-3 px-4">Name</th>
+                      <th className="py-3 px-4">Academic Info</th>
+                      <th className="py-3 px-4">Gender / Religion</th>
+                      <th className="py-3 px-4">Guardian & Mobile</th>
+                      <th className="py-3 px-4">Status</th>
+                      {mode === 'stu-directory' && <th className="py-3 px-4 text-right">Edit</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {filtered.map((s) => (
+                      <tr key={s.id} className="hover:bg-slate-50">
+                        {mode === 'stu-promotion' && (
+                          <td className="py-3 px-4">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(s.id)}
+                              onChange={() => toggleSelectOne(s.id)}
+                              className="accent-[#0f8f7f]"
+                            />
+                          </td>
+                        )}
+                        <td className="py-3 px-4 font-mono-num font-semibold text-slate-800">
+                          {s.studentCode}
+                        </td>
+                        <td className="py-3 px-4 font-mono-num">{s.roll}</td>
+                        <td className="py-3 px-4 font-semibold text-slate-900">{s.name}</td>
+                        <td className="py-3 px-4 text-slate-700">
+                          <div>
+                            {s.department} · {s.className} ({s.section})
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {s.academicYear} · {s.shift} · {s.group}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-slate-700">
+                          {s.gender} · {s.religion}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700">
+                          <div>{s.guardianName || '—'}</div>
+                          <div className="font-mono-num text-[11px] text-slate-500">
+                            {s.guardianPhone || '—'}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 font-semibold">
+                          <span
+                            className={
+                              s.status === 'active' ? 'text-emerald-700' : 'text-slate-400'
+                            }
+                          >
+                            {s.status === 'active' ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        {mode === 'stu-directory' && (
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditTarget(s);
+                                setEditForm({ ...s });
+                              }}
+                              className="p-1.5 text-slate-600 hover:text-slate-900 border border-slate-200 rounded-md"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    {filtered.length === 0 && (
+                      <tr>
+                        <td colSpan={9} className="py-8 text-center text-slate-500">
+                          No students match the selected filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Edit Student Modal */}
+      {editTarget && editForm && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Edit Student Profile</h2>
+                <p className="text-xs text-slate-500 font-mono-num">{editForm.studentCode}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditTarget(null);
+                  setEditForm(null);
+                }}
+                className="p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Student Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.name}
+                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Roll</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.roll}
+                    onChange={(e) => setEditForm({ ...editForm, roll: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-mono-num border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Department</label>
+                  <select
+                    value={editForm.department}
+                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    {masterConfig.departments.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Class</label>
+                  <select
+                    value={editForm.className}
+                    onChange={(e) => setEditForm({ ...editForm, className: e.target.value })}
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    {masterConfig.classes.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Section</label>
+                  <select
+                    value={editForm.section}
+                    onChange={(e) => setEditForm({ ...editForm, section: e.target.value })}
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    {masterConfig.sections.map((sec) => (
+                      <option key={sec} value={sec}>
+                        {sec}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Gender</label>
+                  <select
+                    value={editForm.gender}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, gender: e.target.value as StudentGender })
+                    }
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Religion</label>
+                  <select
+                    value={editForm.religion}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, religion: e.target.value as StudentReligion })
+                    }
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    <option value="Islam">Islam</option>
+                    <option value="Hinduism">Hinduism</option>
+                    <option value="Christianity">Christianity</option>
+                    <option value="Buddhism">Buddhism</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                  <select
+                    value={editForm.category}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, category: e.target.value as StudentCategory })
+                    }
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    <option value="General">General</option>
+                    <option value="Scholarship">Scholarship</option>
+                    <option value="Special">Special</option>
+                    <option value="Residential">Residential</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Guardian Name</label>
+                  <input
+                    type="text"
+                    value={editForm.guardianName}
+                    onChange={(e) => setEditForm({ ...editForm, guardianName: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Guardian Phone</label>
+                  <input
+                    type="text"
+                    value={editForm.guardianPhone}
+                    onChange={(e) => setEditForm({ ...editForm, guardianPhone: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-mono-num border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+                  <select
+                    value={editForm.status}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, status: e.target.value as 'active' | 'inactive' })
+                    }
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive (TC/Drop)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-3 flex justify-end gap-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditTarget(null);
+                    setEditForm(null);
+                  }}
+                  className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                >
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
