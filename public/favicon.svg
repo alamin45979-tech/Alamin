@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#1e40af" />
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.32" />
+      <stop offset="50%" stop-color="#2563eb" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <path d="M112 0H512L0 512V112C0 50.144 50.144 0 112 0Z" fill="url(#sheen)" />
+
+  <!-- Graduation Cap Top -->
+  <polygon points="256,96 410,154 256,212 102,154" fill="#ffffff" />
+  <!-- Cap Band -->
+  <path d="M174 191L256 222L338 191V236C305 240 278 252 256 270C234 252 207 240 174 236V191Z" fill="#ffffff" />
+  <!-- Tassel -->
+  <rect x="364" y="160" width="14" height="44" rx="4" fill="#ffffff" />
+  <circle cx="371" cy="218" r="12" fill="#93c5fd" />
+
+  <!-- Open Book -->
+  <path
+    d="M174 260C208 263 236 276 256 296C276 276 304 263 338 260V364C307 367 281 378 263 394H249C231 378 205 367 174 364V260ZM194 282V347C217 351 235 360 247 371V309C233 295 215 286 194 282ZM318 282C297 286 279 295 265 309V371C277 360 295 351 318 347V282Z"
+    fill="#ffffff"
+  />
+
+  <!-- Outer Shield Arc -->
+  <path
+    d="M138 278V344C138 368 151 390 172 403L256 448L340 403C361 390 374 368 374 344V278H352V344C352 360 343 375 328 384L256 422L184 384C169 375 160 360 160 344V278H138Z"
+    fill="#ffffff"
+  />
+</svg>

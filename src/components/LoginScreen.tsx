@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
   Check,
   Copy,
   ExternalLink,
@@ -278,9 +277,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               />
             ) : (
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#1e40af] to-[#2563eb] flex items-center justify-center text-white shadow-sm shrink-0">
-                  <Building2 className="w-5 h-5" />
-                </div>
+                <img
+                  src="/logo.png"
+                  alt={cfg.portalTitle || 'Institute Portal'}
+                  width={42}
+                  height={42}
+                  referrerPolicy="no-referrer"
+                  className="w-[42px] h-[42px] rounded-[10px] shadow-sm shrink-0 object-cover"
+                />
                 <span className="text-xl font-bold tracking-tight text-[#0f172a]">
                   {cfg.portalTitle || tx('Institute Portal', 'ইনস্টিটিউট পোর্টাল')}
                 </span>
