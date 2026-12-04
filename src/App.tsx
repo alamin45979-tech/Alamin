@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInAnonymously, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginScreen } from './components/LoginScreen';
-import { PortalWorkspace } from './components/PortalWorkspace';
-import { SuperAdminConsole } from './components/SuperAdminConsole';
 import { createDefaultPlatformLandingConfig } from './lib/defaults';
 import { auth, googleAuthProvider } from './lib/firebase';
 import { LanguageProvider, useLanguage } from './lib/i18n';
@@ -18,9 +16,51 @@ import {
 } from './services/portalService';
 import type { Institute, InstituteMember, PlatformLandingConfig } from './types/portal';
 
+const PortalWorkspace = lazy(() =>
+  import('./components/PortalWorkspace').then((m) => ({ default: m.PortalWorkspace }))
+);
+const SuperAdminConsole = lazy(() =>
+  import('./components/SuperAdminConsole').then((m) => ({ default: m.SuperAdminConsole }))
+);
+
+const LANDING_CACHE_KEY = 'ip_landing_cfg_v1';
+const SESSION_HINT_KEY = 'ip_has_session_v1';
+
+function readCachedLandingConfig(): PlatformLandingConfig {
+  const fallback: PlatformLandingConfig = {
+    ...createDefaultPlatformLandingConfig(),
+    updatedByUid: 'system',
+  };
+  try {
+    const raw = window.localStorage.getItem(LANDING_CACHE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PlatformLandingConfig>;
+    return { ...fallback, ...parsed };
+  } catch {
+    return fallback;
+  }
+}
+
+function readSessionHint(): boolean {
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSessionHint(active: boolean) {
+  try {
+    if (active) window.localStorage.setItem(SESSION_HINT_KEY, '1');
+    else window.localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // Ignore storage quota / private-mode errors
+  }
+}
+
 function PortalApp() {
   const { tx } = useLanguage();
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady, setAuthReady] = useState(() => !readSessionHint());
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -32,16 +72,19 @@ function PortalApp() {
   const [activeInstitute, setActiveInstitute] = useState<Institute | null>(null);
   const [activeMember, setActiveMember] = useState<InstituteMember | null>(null);
   const [isSupportMode, setIsSupportMode] = useState(false);
-  const [landingConfig, setLandingConfig] = useState<PlatformLandingConfig>(() => ({
-    ...createDefaultPlatformLandingConfig(),
-    updatedByUid: 'system',
-  }));
+  const [landingConfig, setLandingConfig] = useState<PlatformLandingConfig>(readCachedLandingConfig);
 
   useEffect(() => {
     let active = true;
     getPlatformLandingConfig()
       .then((cfg) => {
-        if (active) setLandingConfig(cfg);
+        if (!active) return;
+        setLandingConfig(cfg);
+        try {
+          window.localStorage.setItem(LANDING_CACHE_KEY, JSON.stringify(cfg));
+        } catch {
+          // Ignore storage quota errors (e.g. very large base64 logo)
+        }
       })
       .catch(() => {
         // Fallback silently to defaults if config doc is not yet initialized
@@ -97,7 +140,10 @@ function PortalApp() {
       setCurrentUser(user);
       setAuthError(null);
       if (user) {
-        setIsSuperAdmin(isSuperAdminUser(user));
+        writeSessionHint(true);
+        const sa = isSuperAdminUser(user);
+        setIsSuperAdmin(sa);
+        void import(sa ? './components/SuperAdminConsole' : './components/PortalWorkspace');
         setAuthReady(true);
         try {
           await syncSignedInUser(user);
@@ -105,6 +151,7 @@ function PortalApp() {
           setAuthError(err instanceof Error ? err.message : 'Failed to load portal session.');
         }
       } else {
+        writeSessionHint(false);
         setIsSuperAdmin(false);
         setInstitutes([]);
         setActiveInstitute(null);
@@ -150,6 +197,8 @@ function PortalApp() {
   const handleInstituteCredentialLogin = async (username: string, password: string) => {
     setBusy(true);
     setAuthError(null);
+    // Pre-fetch PortalWorkspace chunk in parallel with auth verification
+    void import('./components/PortalWorkspace');
     let createdAnonSession = false;
     try {
       let user = auth.currentUser;
@@ -224,51 +273,65 @@ function PortalApp() {
     void refreshSuperAdminData();
   };
 
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-sm font-medium text-slate-600">
-          {tx('Loading Institute Portal...', 'ইনস্টিটিউট পোর্টাল লোড হচ্ছে...')}
-        </div>
+  const workspaceFallback = (
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3">
+      <div className="w-8 h-8 rounded-full border-2 border-[#bfdbfe] border-t-[#2563eb] animate-spin" />
+      <div className="text-xs font-semibold text-slate-600">
+        {tx('Opening Institute Portal...', 'ইনস্টিটিউট পোর্টাল চালু হচ্ছে...')}
       </div>
-    );
+    </div>
+  );
+
+  if (!authReady) {
+    return workspaceFallback;
   }
 
   if (currentUser && activeInstitute) {
     return (
-      <PortalWorkspace
-        institute={activeInstitute}
-        currentUid={currentUser.uid}
-        currentEmail={currentUser.email || activeMember?.username || activeInstitute.portalUsername}
-        currentDisplayName={
-          isSupportMode
-            ? tx('Super Admin', 'সুপার অ্যাডমিন')
-            : activeMember?.displayName || activeInstitute.principalName || activeInstitute.name
-        }
-        currentRole={isSupportMode ? 'superadmin' : activeMember?.role || 'staff'}
-        isSupportMode={isSupportMode}
-        onExitSupportMode={handleExitSupportMode}
-        onSignOut={handleSignOut}
-        onInstitutePatched={(patch) =>
-          setActiveInstitute((prev) => (prev ? { ...prev, ...patch } : prev))
-        }
-      />
+      <Suspense fallback={workspaceFallback}>
+        <PortalWorkspace
+          institute={activeInstitute}
+          currentUid={currentUser.uid}
+          currentEmail={currentUser.email || activeMember?.username || activeInstitute.portalUsername}
+          currentDisplayName={
+            isSupportMode
+              ? tx('Super Admin', 'সুপার অ্যাডমিন')
+              : activeMember?.displayName || activeInstitute.principalName || activeInstitute.name
+          }
+          currentRole={isSupportMode ? 'superadmin' : activeMember?.role || 'staff'}
+          isSupportMode={isSupportMode}
+          onExitSupportMode={handleExitSupportMode}
+          onSignOut={handleSignOut}
+          onInstitutePatched={(patch) =>
+            setActiveInstitute((prev) => (prev ? { ...prev, ...patch } : prev))
+          }
+        />
+      </Suspense>
     );
   }
 
   if (currentUser && isSuperAdmin) {
     return (
-      <SuperAdminConsole
-        superAdminUid={currentUser.uid}
-        superAdminEmail={currentUser.email || ''}
-        institutes={institutes}
-        loading={loadingInstitutes}
-        landingConfig={landingConfig}
-        onLandingConfigUpdated={setLandingConfig}
-        onRefresh={refreshSuperAdminData}
-        onOpenInstitutePortal={handleOpenInstitutePortal}
-        onSignOut={handleSignOut}
-      />
+      <Suspense fallback={workspaceFallback}>
+        <SuperAdminConsole
+          superAdminUid={currentUser.uid}
+          superAdminEmail={currentUser.email || ''}
+          institutes={institutes}
+          loading={loadingInstitutes}
+          landingConfig={landingConfig}
+          onLandingConfigUpdated={(next) => {
+            setLandingConfig(next);
+            try {
+              window.localStorage.setItem(LANDING_CACHE_KEY, JSON.stringify(next));
+            } catch {
+              // Ignore storage quota errors
+            }
+          }}
+          onRefresh={refreshSuperAdminData}
+          onOpenInstitutePortal={handleOpenInstitutePortal}
+          onSignOut={handleSignOut}
+        />
+      </Suspense>
     );
   }
 

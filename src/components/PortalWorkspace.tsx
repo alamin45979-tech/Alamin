@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Ban,
@@ -69,33 +69,93 @@ import type {
   StudentRecord,
   SubjectsPayload,
 } from '../types/portal';
-import { AccountsManager } from './AccountsManager';
-import { AccountsReferenceSuite, type AccountsReferenceScreen } from './AccountsReferenceSuite';
-import { AttendanceManager } from './AttendanceManager';
-import { ExamMarksManager } from './ExamMarksManager';
-import { ExamProcessAndReportsSuite, type ExamProcessReportScreen } from './ExamProcessAndReportsSuite';
-import { ExamReportsManager } from './ExamReportsManager';
-import { ExamSettingsSuite, type ExamSettingScreen } from './ExamSettingsSuite';
-import { ExamSetupManager } from './ExamSetupManager';
-import { FeesManager } from './FeesManager';
-import { FeesReferenceSuite, type FeesReferenceScreen } from './FeesReferenceSuite';
-import { HrAttendanceSuite } from './HrAttendanceSuite';
-import { HrOperationsManager } from './HrOperationsManager';
-import { HrReferenceSuite } from './HrReferenceSuite';
-import { HrStaffManager } from './HrStaffManager';
-import { InstituteDashboard } from './InstituteDashboard';
+import type { AccountsReferenceScreen } from './AccountsReferenceSuite';
+import type { AdminReferenceMode } from './AdminReferenceSuite';
+import type { ExamProcessReportScreen } from './ExamProcessAndReportsSuite';
+import type { ExamSettingScreen } from './ExamSettingsSuite';
+import type { FeesReferenceScreen } from './FeesReferenceSuite';
 import { InstituteHome } from './InstituteHome';
-import { MasterSettings } from './MasterSettings';
-import { OpenPaymentSuite, type OpenPaymentScreen } from './OpenPaymentSuite';
-import { PortalUsersAndRoles } from './PortalUsersAndRoles';
-import { RoutineAndLayoutManager } from './RoutineAndLayoutManager';
-import { SmsAndAdmissionManager } from './SmsAndAdmissionManager';
-import { UtilitiesReferenceSuite, type UtilitiesReferenceMode } from './UtilitiesReferenceSuite';
-import { AdminReferenceSuite, type AdminReferenceMode } from './AdminReferenceSuite';
-import { StudentAttendanceSuite } from './StudentAttendanceSuite';
-import { StudentDirectory } from './StudentDirectory';
-import { StudentEnrollment } from './StudentEnrollment';
-import { StudentInfoSuite } from './StudentInfoSuite';
+import type { OpenPaymentScreen } from './OpenPaymentSuite';
+import type { UtilitiesReferenceMode } from './UtilitiesReferenceSuite';
+
+const AccountsManager = lazy(() =>
+  import('./AccountsManager').then((m) => ({ default: m.AccountsManager }))
+);
+const AccountsReferenceSuite = lazy(() =>
+  import('./AccountsReferenceSuite').then((m) => ({ default: m.AccountsReferenceSuite }))
+);
+const AdminReferenceSuite = lazy(() =>
+  import('./AdminReferenceSuite').then((m) => ({ default: m.AdminReferenceSuite }))
+);
+const AttendanceManager = lazy(() =>
+  import('./AttendanceManager').then((m) => ({ default: m.AttendanceManager }))
+);
+const ExamMarksManager = lazy(() =>
+  import('./ExamMarksManager').then((m) => ({ default: m.ExamMarksManager }))
+);
+const ExamProcessAndReportsSuite = lazy(() =>
+  import('./ExamProcessAndReportsSuite').then((m) => ({ default: m.ExamProcessAndReportsSuite }))
+);
+const ExamReportsManager = lazy(() =>
+  import('./ExamReportsManager').then((m) => ({ default: m.ExamReportsManager }))
+);
+const ExamSettingsSuite = lazy(() =>
+  import('./ExamSettingsSuite').then((m) => ({ default: m.ExamSettingsSuite }))
+);
+const ExamSetupManager = lazy(() =>
+  import('./ExamSetupManager').then((m) => ({ default: m.ExamSetupManager }))
+);
+const FeesManager = lazy(() =>
+  import('./FeesManager').then((m) => ({ default: m.FeesManager }))
+);
+const FeesReferenceSuite = lazy(() =>
+  import('./FeesReferenceSuite').then((m) => ({ default: m.FeesReferenceSuite }))
+);
+const HrAttendanceSuite = lazy(() =>
+  import('./HrAttendanceSuite').then((m) => ({ default: m.HrAttendanceSuite }))
+);
+const HrOperationsManager = lazy(() =>
+  import('./HrOperationsManager').then((m) => ({ default: m.HrOperationsManager }))
+);
+const HrReferenceSuite = lazy(() =>
+  import('./HrReferenceSuite').then((m) => ({ default: m.HrReferenceSuite }))
+);
+const HrStaffManager = lazy(() =>
+  import('./HrStaffManager').then((m) => ({ default: m.HrStaffManager }))
+);
+const InstituteDashboard = lazy(() =>
+  import('./InstituteDashboard').then((m) => ({ default: m.InstituteDashboard }))
+);
+const MasterSettings = lazy(() =>
+  import('./MasterSettings').then((m) => ({ default: m.MasterSettings }))
+);
+const OpenPaymentSuite = lazy(() =>
+  import('./OpenPaymentSuite').then((m) => ({ default: m.OpenPaymentSuite }))
+);
+const PortalUsersAndRoles = lazy(() =>
+  import('./PortalUsersAndRoles').then((m) => ({ default: m.PortalUsersAndRoles }))
+);
+const RoutineAndLayoutManager = lazy(() =>
+  import('./RoutineAndLayoutManager').then((m) => ({ default: m.RoutineAndLayoutManager }))
+);
+const SmsAndAdmissionManager = lazy(() =>
+  import('./SmsAndAdmissionManager').then((m) => ({ default: m.SmsAndAdmissionManager }))
+);
+const StudentAttendanceSuite = lazy(() =>
+  import('./StudentAttendanceSuite').then((m) => ({ default: m.StudentAttendanceSuite }))
+);
+const StudentDirectory = lazy(() =>
+  import('./StudentDirectory').then((m) => ({ default: m.StudentDirectory }))
+);
+const StudentEnrollment = lazy(() =>
+  import('./StudentEnrollment').then((m) => ({ default: m.StudentEnrollment }))
+);
+const StudentInfoSuite = lazy(() =>
+  import('./StudentInfoSuite').then((m) => ({ default: m.StudentInfoSuite }))
+);
+const UtilitiesReferenceSuite = lazy(() =>
+  import('./UtilitiesReferenceSuite').then((m) => ({ default: m.UtilitiesReferenceSuite }))
+);
 
 interface PortalWorkspaceProps {
   institute: Institute;
@@ -199,38 +259,21 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
       setConfigError(null);
       const todayStr = getTodayStr();
       try {
-        const [
-          m,
-          map,
-          sub,
-          cal,
-          hrDir,
-          hrAssign,
-          perms,
-          exSetup,
-          fCfg,
-          accCfg,
-          rtCfg,
-          layCfg,
-          smsCfg,
-          admCfg,
-        ] = await Promise.all([
+        // Stage 1: Minimal core docs to paint Home + Sidebar immediately
+        const [m, cal, perms] = await Promise.all([
           getAcademicConfig<AcademicMasterPayload>(institute.id, 'master'),
-          getAcademicConfig<ClassMappingsPayload>(institute.id, 'mappings'),
-          getAcademicConfig<SubjectsPayload>(institute.id, 'subjects'),
           getAcademicConfig<CalendarPayload>(institute.id, 'calendar'),
-          getHrDirectory(institute.id),
-          getHrAssignments(institute.id),
           getRolePermissions(institute.id),
-          getExamSetup(institute.id, institute.instituteType),
-          getFeeConfig(institute.id, institute.instituteType),
-          getAccountsSetup(institute.id),
-          getRoutineConfig(institute.id),
-          getLayoutConfig(institute.id),
-          getSmsConfig(institute.id),
-          getAdmissionConfig(institute.id, institute.instituteType),
         ]);
 
+        setMasterConfig(m);
+        setCalendarConfig(cal);
+        setRolePermissions(perms);
+        if (!isManualRefresh) {
+          setLoadingConfigs(false);
+        }
+
+        // Stage 2: Load remaining module configs, staff, students, and today's attendance in parallel
         const canReadStudents =
           resolvePermFrom(perms, 'students') !== 'none' ||
           resolvePermFrom(perms, 'exams') !== 'none' ||
@@ -238,7 +281,32 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
           resolvePermFrom(perms, 'settings') !== 'none';
         const canReadAtt = resolvePermFrom(perms, 'attendance') !== 'none';
 
-        const [stuRes, attSum] = await Promise.all([
+        const [
+          map,
+          sub,
+          hrDir,
+          hrAssign,
+          exSetup,
+          fCfg,
+          accCfg,
+          rtCfg,
+          layCfg,
+          smsCfg,
+          admCfg,
+          stuRes,
+          attSum,
+        ] = await Promise.all([
+          getAcademicConfig<ClassMappingsPayload>(institute.id, 'mappings'),
+          getAcademicConfig<SubjectsPayload>(institute.id, 'subjects'),
+          getHrDirectory(institute.id),
+          getHrAssignments(institute.id),
+          getExamSetup(institute.id, institute.instituteType),
+          getFeeConfig(institute.id, institute.instituteType),
+          getAccountsSetup(institute.id),
+          getRoutineConfig(institute.id),
+          getLayoutConfig(institute.id),
+          getSmsConfig(institute.id),
+          getAdmissionConfig(institute.id, institute.instituteType),
           canReadStudents
             ? loadAllStudents(institute.id)
             : Promise.resolve({ students: [] as StudentRecord[], index: { registries: [] } }),
@@ -247,10 +315,8 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
             : Promise.resolve(null),
         ]);
 
-        setMasterConfig(m);
         setMappingsConfig(map);
         setSubjectsConfig(sub);
-        setCalendarConfig(cal);
         setExamSetup(exSetup);
         setFeeConfig(fCfg);
         setAccountsSetup(accCfg);
@@ -260,7 +326,6 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
         setAdmissionConfig(admCfg);
         setStaff(hrDir.staff);
         setHrAssignments(hrAssign);
-        setRolePermissions(perms);
         setStudents(stuRes.students);
         setTodayAttendance(attSum?.dailyTotals?.[todayStr] || null);
       } catch (err) {
@@ -1407,6 +1472,18 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          <Suspense
+            fallback={
+              <div className="space-y-4">
+                <div className="h-20 bg-white border border-slate-200 rounded-xl animate-pulse" />
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-24 bg-white border border-slate-200 rounded-xl animate-pulse" />
+                  ))}
+                </div>
+              </div>
+            }
+          >
           {activeScreen !== 'home' && (
             <div className="print:hidden mb-4 pb-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -2298,6 +2375,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               </button>
             </div>
           )}
+          </Suspense>
         </main>
       </div>
 
