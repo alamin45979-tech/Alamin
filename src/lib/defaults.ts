@@ -370,54 +370,615 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
     ],
   },
   {
-    title: 'Academic Operations',
+    title: 'Student Management',
     groups: [
       {
-        id: 'grp-students',
-        label: 'Student Management',
+        id: 'grp-student-info',
+        label: 'Student Info',
         moduleId: 'students',
         children: [
-          { id: 'nav-stu-enroll', label: 'Student Enrollment', screen: 'stu-enrollment', moduleId: 'students' },
-          { id: 'nav-stu-list', label: 'Directory & Summary', screen: 'stu-directory', moduleId: 'students' },
-          { id: 'nav-stu-att', label: 'Take Attendance', screen: 'att-take', moduleId: 'students' },
-          { id: 'nav-stu-att-rep', label: 'Attendance Reports', screen: 'att-reports', moduleId: 'students' },
-          { id: 'nav-stu-leave', label: 'Leave Management', screen: 'att-leave', moduleId: 'students' },
-          { id: 'nav-stu-promo', label: 'Promotion & Pushback', screen: 'stu-promotion', moduleId: 'students' },
+          {
+            id: 'nav-stu-reg',
+            label: 'Registration',
+            screen: 'stu-enrollment',
+            moduleId: 'students',
+            children: [
+              { id: 'nav-stu-enroll', label: 'Enrollment Form', screen: 'stu-enrollment', moduleId: 'students' },
+              { id: 'nav-stu-excel', label: 'Excel Form', screen: 'stu-excel', moduleId: 'students' },
+            ],
+          },
+          {
+            id: 'nav-stu-update',
+            label: 'Update',
+            screen: 'stu-update-basic',
+            moduleId: 'students',
+            children: [
+              { id: 'nav-stu-update-basic', label: 'Basic Info', screen: 'stu-update-basic', moduleId: 'students' },
+              { id: 'nav-stu-update-academic', label: 'Academic Info', screen: 'stu-update-academic', moduleId: 'students' },
+              { id: 'nav-stu-update-id', label: 'Student ID', screen: 'stu-update-id', moduleId: 'students' },
+              { id: 'nav-stu-update-other', label: 'Other Info', screen: 'stu-update-other', moduleId: 'students' },
+              { id: 'nav-stu-update-status', label: 'Status', screen: 'stu-update-status', moduleId: 'students' },
+            ],
+          },
+          {
+            id: 'nav-stu-promo-folder',
+            label: 'Promotion',
+            screen: 'stu-promo-merit',
+            moduleId: 'students',
+            children: [
+              { id: 'nav-stu-promo-merit', label: 'With Merit', screen: 'stu-promo-merit', moduleId: 'students' },
+              { id: 'nav-stu-promo-without', label: 'Without Merit', screen: 'stu-promo-without', moduleId: 'students' },
+              { id: 'nav-stu-promo-pushback', label: 'Promotion Pushback', screen: 'stu-promo-pushback', moduleId: 'students' },
+            ],
+          },
+          {
+            id: 'nav-stu-report-folder',
+            label: 'Report',
+            screen: 'stu-rep-list',
+            moduleId: 'students',
+            children: [
+              {
+                id: 'nav-stu-report-summary',
+                label: 'Summary',
+                screen: 'stu-rep-total',
+                moduleId: 'students',
+                children: [
+                  { id: 'nav-stu-rep-total', label: 'Total Student', screen: 'stu-rep-total', moduleId: 'students' },
+                  { id: 'nav-stu-rep-gender', label: 'Gender Info', screen: 'stu-rep-gender', moduleId: 'students' },
+                  { id: 'nav-stu-rep-religion', label: 'Religion Info', screen: 'stu-rep-religion', moduleId: 'students' },
+                ],
+              },
+              {
+                id: 'nav-stu-report-details',
+                label: 'Details',
+                screen: 'stu-rep-list',
+                moduleId: 'students',
+                children: [
+                  { id: 'nav-stu-list', label: 'Student List', screen: 'stu-rep-list', moduleId: 'students' },
+                ],
+              },
+            ],
+          },
         ],
       },
       {
-        id: 'grp-hr',
-        label: 'Human Resource',
-        moduleId: 'hr',
+        id: 'grp-student-attendance',
+        label: 'Student Attendance',
+        moduleId: 'students',
         children: [
-          { id: 'nav-hr-enroll', label: 'Staff Directory & Enroll', screen: 'hr-staff', moduleId: 'hr' },
-          { id: 'nav-hr-assign', label: 'Subject & Class Teacher', screen: 'hr-assign', moduleId: 'hr' },
-          { id: 'nav-hr-att', label: 'Staff Attendance & Leave', screen: 'hr-att', moduleId: 'hr' },
-          { id: 'nav-hr-payroll', label: 'Payroll & Payslips', screen: 'hr-payroll', moduleId: 'hr' },
-        ],
-      },
-      {
-        id: 'grp-exams',
-        label: 'Exam & Result',
-        moduleId: 'exams',
-        children: [
-          { id: 'nav-exam-setup', label: 'Class Test & Semester', screen: 'exam-setup', moduleId: 'exams' },
-          { id: 'nav-exam-marks', label: 'Mark Input & Process', screen: 'exam-marks', moduleId: 'exams' },
-          { id: 'nav-exam-reports', label: 'Marksheet & Tabulation', screen: 'exam-reports', moduleId: 'exams' },
+          {
+            id: 'nav-att-settings',
+            label: 'Settings',
+            screen: 'att-time-day',
+            moduleId: 'students',
+            children: [
+              {
+                id: 'nav-att-time-folder',
+                label: 'Attendance Time Setup',
+                screen: 'att-time-day',
+                moduleId: 'students',
+                children: [
+                  { id: 'nav-att-time-day', label: 'Day Wise', screen: 'att-time-day', moduleId: 'students' },
+                ],
+              },
+              { id: 'nav-att-id-map', label: 'ID Mapping', screen: 'att-id-map', moduleId: 'students' },
+            ],
+          },
+          {
+            id: 'nav-att-take-folder',
+            label: 'Take Attendance',
+            screen: 'att-take',
+            moduleId: 'students',
+            children: [
+              { id: 'nav-stu-att', label: 'Day Wise', screen: 'att-take', moduleId: 'students' },
+              { id: 'nav-att-take-exam', label: 'Exam Attendance', screen: 'att-take-exam', moduleId: 'students' },
+            ],
+          },
+          {
+            id: 'nav-att-leave-folder',
+            label: 'Leave Manage',
+            screen: 'att-leave',
+            moduleId: 'students',
+            children: [
+              { id: 'nav-att-leave-type', label: 'Leave Type', screen: 'att-leave-type', moduleId: 'students' },
+              { id: 'nav-stu-leave', label: 'Leave Manage', screen: 'att-leave', moduleId: 'students' },
+            ],
+          },
+          {
+            id: 'nav-att-report-folder',
+            label: 'Report',
+            screen: 'att-rep-section',
+            moduleId: 'students',
+            children: [
+              {
+                id: 'nav-att-rep-blank',
+                label: 'Blank Sheets',
+                screen: 'att-blank-daily',
+                moduleId: 'students',
+                children: [
+                  { id: 'nav-att-blank-daily', label: 'Attendance blank sheet', screen: 'att-blank-daily', moduleId: 'students' },
+                  { id: 'nav-att-blank-exam', label: 'Exam attendance blank sheet', screen: 'att-blank-exam', moduleId: 'students' },
+                ],
+              },
+              {
+                id: 'nav-att-rep-details',
+                label: 'Details Info.',
+                screen: 'att-rep-student',
+                moduleId: 'students',
+                children: [
+                  { id: 'nav-att-rep-student', label: 'Student Wise', screen: 'att-rep-student', moduleId: 'students' },
+                  { id: 'nav-att-rep-section', label: 'Section Wise', screen: 'att-rep-section', moduleId: 'students' },
+                  { id: 'nav-att-rep-sheet', label: 'Attendance Sheet', screen: 'att-rep-sheet', moduleId: 'students' },
+                  { id: 'nav-att-rep-leave', label: 'Leave Info.', screen: 'att-rep-leave', moduleId: 'students' },
+                ],
+              },
+              {
+                id: 'nav-att-rep-device',
+                label: 'Device Report',
+                screen: 'att-device-log',
+                moduleId: 'students',
+                children: [
+                  { id: 'nav-att-device-log', label: 'Device Data Log', screen: 'att-device-log', moduleId: 'students' },
+                ],
+              },
+            ],
+          },
         ],
       },
     ],
   },
   {
-    title: 'Accounts & Utilities',
+    title: 'HR Management',
+    groups: [
+      {
+        id: 'grp-hr',
+        label: 'Human Resource',
+        moduleId: 'hr',
+        children: [
+          { id: 'nav-hr-settings', label: 'Settings', screen: 'hr-settings', moduleId: 'hr' },
+          {
+            id: 'nav-hr-reg',
+            label: 'Registration',
+            screen: 'hr-enrollment-form',
+            moduleId: 'hr',
+            children: [
+              { id: 'nav-hr-enroll', label: 'Enrollment Form', screen: 'hr-enrollment-form', moduleId: 'hr' },
+              { id: 'nav-hr-excel', label: 'Excel Form', screen: 'hr-excel-form', moduleId: 'hr' },
+            ],
+          },
+          {
+            id: 'nav-hr-update',
+            label: 'Update',
+            screen: 'hr-profile',
+            moduleId: 'hr',
+            children: [
+              { id: 'nav-hr-profile', label: 'HR Profile', screen: 'hr-profile', moduleId: 'hr' },
+              { id: 'nav-hr-status', label: 'Status', screen: 'hr-status', moduleId: 'hr' },
+            ],
+          },
+          {
+            id: 'nav-hr-assign-folder',
+            label: 'Assign',
+            screen: 'hr-subject-teacher',
+            moduleId: 'hr',
+            children: [
+              { id: 'nav-hr-subject-teacher', label: 'Subject Teacher', screen: 'hr-subject-teacher', moduleId: 'hr' },
+              { id: 'nav-hr-account-mapping', label: 'Account Mapping', screen: 'hr-account-mapping', moduleId: 'hr' },
+              { id: 'nav-hr-class-teacher', label: 'Class Teacher', screen: 'hr-class-teacher', moduleId: 'hr' },
+            ],
+          },
+          {
+            id: 'nav-hr-report-folder',
+            label: 'Report',
+            screen: 'hr-teacher-list',
+            moduleId: 'hr',
+            children: [
+              { id: 'nav-hr-assigned-subjects', label: 'Assigned Subjects', screen: 'hr-assigned-subjects', moduleId: 'hr' },
+              { id: 'nav-hr-teacher-list', label: 'Teacher List', screen: 'hr-teacher-list', moduleId: 'hr' },
+            ],
+          },
+          { id: 'nav-hr-payroll', label: 'Payroll & Payslips', screen: 'hr-payroll', moduleId: 'hr' },
+        ],
+      },
+      {
+        id: 'grp-hr-attendance',
+        label: 'HR Attendance',
+        moduleId: 'hr',
+        children: [
+          {
+            id: 'nav-hr-att-settings',
+            label: 'Settings',
+            screen: 'hr-att-type',
+            moduleId: 'hr',
+            children: [
+              { id: 'nav-hr-att-type', label: 'Attendance Type', screen: 'hr-att-type', moduleId: 'hr' },
+              { id: 'nav-hr-att-time', label: 'Time Setup', screen: 'hr-att-time-setup', moduleId: 'hr' },
+              { id: 'nav-hr-att-id-map', label: 'ID Mapping', screen: 'hr-att-id-mapping', moduleId: 'hr' },
+            ],
+          },
+          { id: 'nav-hr-take-att', label: 'Take Attendance', screen: 'hr-take-attendance', moduleId: 'hr' },
+          {
+            id: 'nav-hr-leave-folder',
+            label: 'Leave Manage',
+            screen: 'hr-leave-manage',
+            moduleId: 'hr',
+            children: [
+              { id: 'nav-hr-leave-type', label: 'Leave Type', screen: 'hr-leave-type', moduleId: 'hr' },
+              { id: 'nav-hr-leave-manage', label: 'Leave Manage', screen: 'hr-leave-manage', moduleId: 'hr' },
+            ],
+          },
+          {
+            id: 'nav-hr-att-report-folder',
+            label: 'Report',
+            screen: 'hr-att-record',
+            moduleId: 'hr',
+            children: [
+              {
+                id: 'nav-hr-att-details',
+                label: 'Details Info',
+                screen: 'hr-att-record',
+                moduleId: 'hr',
+                children: [
+                  { id: 'nav-hr-att-record', label: 'Attendance record', screen: 'hr-att-record', moduleId: 'hr' },
+                  { id: 'nav-hr-leave-info', label: 'Leave Info', screen: 'hr-leave-info', moduleId: 'hr' },
+                ],
+              },
+              {
+                id: 'nav-hr-att-device',
+                label: 'Device Report',
+                screen: 'hr-device-log',
+                moduleId: 'hr',
+                children: [
+                  { id: 'nav-hr-device-log', label: 'Device Data Log', screen: 'hr-device-log', moduleId: 'hr' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Exam Management',
+    groups: [
+      {
+        id: 'grp-class-test',
+        label: 'Class Test',
+        moduleId: 'exams',
+        children: [
+          {
+            id: 'nav-ct-setting',
+            label: 'Setting',
+            screen: 'ct-create',
+            moduleId: 'exams',
+            children: [
+              { id: 'nav-ct-create', label: 'Create', screen: 'ct-create', moduleId: 'exams' },
+              { id: 'nav-ct-assign', label: 'Assign', screen: 'ct-assign', moduleId: 'exams' },
+            ],
+          },
+          {
+            id: 'nav-ct-mark-entry',
+            label: 'Mark Entry',
+            screen: 'ct-mark-section',
+            moduleId: 'exams',
+            children: [
+              { id: 'nav-ct-mark-section', label: 'Section Wise', screen: 'ct-mark-section', moduleId: 'exams' },
+            ],
+          },
+          {
+            id: 'nav-ct-report',
+            label: 'Report',
+            screen: 'ct-list-section',
+            moduleId: 'exams',
+            children: [
+              {
+                id: 'nav-ct-mark-list',
+                label: 'Mark List',
+                screen: 'ct-list-section',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-ct-list-section', label: 'Section Wise', screen: 'ct-list-section', moduleId: 'exams' },
+                ],
+              },
+              { id: 'nav-ct-tabulation', label: 'Tabulation Sheet', screen: 'ct-tabulation', moduleId: 'exams' },
+              {
+                id: 'nav-ct-marksheet',
+                label: 'Mark Sheet',
+                screen: 'ct-marksheet-section',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-ct-marksheet-section', label: 'Section Wise', screen: 'ct-marksheet-section', moduleId: 'exams' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'grp-semester-exam',
+        label: 'Semester Exam',
+        moduleId: 'exams',
+        children: [
+          {
+            id: 'nav-sem-setting',
+            label: 'Exam Setting',
+            screen: 'sem-exam-create',
+            moduleId: 'exams',
+            children: [
+              {
+                id: 'nav-sem-startup',
+                label: 'Exam Startup',
+                screen: 'sem-exam-create',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-sem-exam-create', label: 'Exam Create', screen: 'sem-exam-create', moduleId: 'exams' },
+                  { id: 'nav-sem-exam-assign', label: 'Exam Assign', screen: 'sem-exam-assign', moduleId: 'exams' },
+                  { id: 'nav-sem-exam-code', label: 'Exam Code', screen: 'sem-exam-code', moduleId: 'exams' },
+                  { id: 'nav-sem-exam-grade', label: 'Exam Grade', screen: 'sem-exam-grade', moduleId: 'exams' },
+                  { id: 'nav-sem-ct-mapping', label: 'Class Test Mapping', screen: 'sem-ct-mapping', moduleId: 'exams' },
+                ],
+              },
+              { id: 'nav-sem-exam-configure', label: 'Exam Configure', screen: 'sem-exam-configure', moduleId: 'exams' },
+              { id: 'nav-sem-mark-configure', label: 'Mark Configure', screen: 'sem-mark-configure', moduleId: 'exams' },
+              {
+                id: 'nav-sem-additional',
+                label: 'Additional Assessment',
+                screen: 'sem-add-attendance',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-sem-add-attendance', label: 'Attendance', screen: 'sem-add-attendance', moduleId: 'exams' },
+                  { id: 'nav-sem-add-cocurricular', label: 'Co-Curricular Activities', screen: 'sem-add-cocurricular', moduleId: 'exams' },
+                ],
+              },
+              { id: 'nav-sem-exam-date', label: 'Exam Date Configure', screen: 'sem-exam-date', moduleId: 'exams' },
+              { id: 'nav-sem-manual-att', label: 'Manual Attendance Count', screen: 'sem-manual-att', moduleId: 'exams' },
+              { id: 'nav-sem-grace-mark', label: 'Grace Mark Config', screen: 'sem-grace-mark', moduleId: 'exams' },
+            ],
+          },
+          { id: 'nav-sem-mark-input', label: 'Mark Input', screen: 'sem-mark-input', moduleId: 'exams' },
+          {
+            id: 'nav-sem-process',
+            label: 'Process',
+            screen: 'sem-mark-process',
+            moduleId: 'exams',
+            children: [
+              { id: 'nav-sem-mark-process', label: 'Mark Process', screen: 'sem-mark-process', moduleId: 'exams' },
+              { id: 'nav-sem-result-process', label: 'Result Process', screen: 'sem-result-process', moduleId: 'exams' },
+              { id: 'nav-sem-merit-process', label: 'Merit Process', screen: 'sem-merit-process', moduleId: 'exams' },
+            ],
+          },
+          {
+            id: 'nav-sem-reports',
+            label: 'Reports',
+            screen: 'sem-rep-merit-list',
+            moduleId: 'exams',
+            children: [
+              {
+                id: 'nav-sem-rep-blank',
+                label: 'Blank Sheet',
+                screen: 'sem-rep-blank-markinput',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-sem-rep-blank-markinput', label: 'Mark Input', screen: 'sem-rep-blank-markinput', moduleId: 'exams' },
+                ],
+              },
+              {
+                id: 'nav-sem-rep-summary',
+                label: 'Summary',
+                screen: 'sem-rep-passfail',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-sem-rep-unassigned', label: 'Unassigned Marks', screen: 'sem-rep-unassigned', moduleId: 'exams' },
+                  { id: 'nav-sem-rep-passfail', label: 'Pass/Fail Info', screen: 'sem-rep-passfail', moduleId: 'exams' },
+                  { id: 'nav-sem-rep-grading', label: 'Grading Info', screen: 'sem-rep-grading', moduleId: 'exams' },
+                ],
+              },
+              {
+                id: 'nav-sem-rep-details',
+                label: 'Details',
+                screen: 'sem-rep-merit-list',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-sem-rep-merit-list', label: 'Merit List', screen: 'sem-rep-merit-list', moduleId: 'exams' },
+                  { id: 'nav-sem-rep-result-info', label: 'Result Info', screen: 'sem-rep-result-info', moduleId: 'exams' },
+                  { id: 'nav-sem-rep-fail-list', label: 'Fail List', screen: 'sem-rep-fail-list', moduleId: 'exams' },
+                ],
+              },
+              {
+                id: 'nav-sem-rep-layout',
+                label: 'Exam Layout',
+                screen: 'sem-rep-tabulation',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-sem-rep-tabulation', label: 'Tabulation Sheet', screen: 'sem-rep-tabulation', moduleId: 'exams' },
+                  { id: 'nav-sem-rep-marksheet', label: 'Mark Sheet', screen: 'sem-rep-marksheet', moduleId: 'exams' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'grp-combined-result',
+        label: 'Combined Result',
+        moduleId: 'exams',
+        children: [
+          {
+            id: 'nav-comb-setting',
+            label: 'Setting',
+            screen: 'comb-create',
+            moduleId: 'exams',
+            children: [
+              { id: 'nav-comb-create', label: 'Create Name', screen: 'comb-create', moduleId: 'exams' },
+              { id: 'nav-comb-assign', label: 'Assign Exam', screen: 'comb-assign', moduleId: 'exams' },
+              { id: 'nav-comb-config', label: 'Configuration', screen: 'comb-config', moduleId: 'exams' },
+            ],
+          },
+          {
+            id: 'nav-comb-process',
+            label: 'Process',
+            screen: 'comb-result-process',
+            moduleId: 'exams',
+            children: [
+              { id: 'nav-comb-result-process', label: 'Result Process', screen: 'comb-result-process', moduleId: 'exams' },
+              { id: 'nav-comb-merit-process', label: 'Merit Process', screen: 'comb-merit-process', moduleId: 'exams' },
+            ],
+          },
+          {
+            id: 'nav-comb-report',
+            label: 'Report',
+            screen: 'comb-rep-merit-list',
+            moduleId: 'exams',
+            children: [
+              {
+                id: 'nav-comb-rep-details',
+                label: 'Details',
+                screen: 'comb-rep-merit-list',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-comb-rep-merit-list', label: 'Merit List', screen: 'comb-rep-merit-list', moduleId: 'exams' },
+                  { id: 'nav-comb-rep-fail-list', label: 'Fail List', screen: 'comb-rep-fail-list', moduleId: 'exams' },
+                ],
+              },
+              {
+                id: 'nav-comb-rep-layout',
+                label: 'Exam Layout',
+                screen: 'comb-rep-tabulation',
+                moduleId: 'exams',
+                children: [
+                  { id: 'nav-comb-rep-tabulation', label: 'Tabulation Sheet', screen: 'comb-rep-tabulation', moduleId: 'exams' },
+                  { id: 'nav-comb-rep-marksheet', label: 'Mark Sheet', screen: 'comb-rep-marksheet', moduleId: 'exams' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Account Management',
     groups: [
       {
         id: 'grp-fees',
         label: 'Fees Management',
         moduleId: 'fees',
         children: [
-          { id: 'nav-fee-setup', label: 'Fee Mapping & Waiver', screen: 'fee-setup', moduleId: 'fees' },
-          { id: 'nav-fee-collect', label: 'Quick Collection', screen: 'fee-collect', moduleId: 'fees' },
+          {
+            id: 'nav-fee-settings',
+            label: 'Settings',
+            screen: 'fee-startup',
+            moduleId: 'fees',
+            children: [
+              { id: 'nav-fee-startup', label: 'Fee Startup', screen: 'fee-startup', moduleId: 'fees' },
+              { id: 'nav-fee-mapping', label: 'Fee Mapping', screen: 'fee-mapping', moduleId: 'fees' },
+              { id: 'nav-fee-amount-setup', label: 'Amount Setup', screen: 'fee-amount-setup', moduleId: 'fees' },
+              { id: 'nav-fee-date-setup', label: 'Date Setup', screen: 'fee-date-setup', moduleId: 'fees' },
+              {
+                id: 'nav-fee-remove',
+                label: 'Fee Remove',
+                screen: 'fee-remove-head',
+                moduleId: 'fees',
+                children: [
+                  { id: 'nav-fee-remove-head', label: 'Fee Head', screen: 'fee-remove-head', moduleId: 'fees' },
+                  { id: 'nav-fee-remove-subhead', label: 'Fee SubHead', screen: 'fee-remove-subhead', moduleId: 'fees' },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'nav-fee-waiver-folder',
+            label: 'Waiver',
+            screen: 'fee-waiver',
+            moduleId: 'fees',
+            children: [
+              { id: 'nav-fee-waiver', label: 'Fee Waiver', screen: 'fee-waiver', moduleId: 'fees' },
+            ],
+          },
+          {
+            id: 'nav-fee-collection-folder',
+            label: 'Fee Collection',
+            screen: 'fee-quick-collect',
+            moduleId: 'fees',
+            children: [
+              { id: 'nav-fee-quick-collect', label: 'Quick Collection', screen: 'fee-quick-collect', moduleId: 'fees' },
+            ],
+          },
+          {
+            id: 'nav-fee-report-folder',
+            label: 'Report',
+            screen: 'fee-rep-ratio',
+            moduleId: 'fees',
+            children: [
+              {
+                id: 'nav-fee-rep-summary',
+                label: 'Summary',
+                screen: 'fee-rep-ratio',
+                moduleId: 'fees',
+                children: [
+                  { id: 'nav-fee-rep-ratio', label: 'Payment Ratio', screen: 'fee-rep-ratio', moduleId: 'fees' },
+                  { id: 'nav-fee-rep-headwise', label: 'Head Wise Report', screen: 'fee-rep-headwise', moduleId: 'fees' },
+                ],
+              },
+              {
+                id: 'nav-fee-rep-details',
+                label: 'Details',
+                screen: 'fee-rep-portfolio',
+                moduleId: 'fees',
+                children: [
+                  { id: 'nav-fee-rep-portfolio', label: 'Fees Portfolio', screen: 'fee-rep-portfolio', moduleId: 'fees' },
+                  { id: 'nav-fee-rep-paid', label: 'Paid Info', screen: 'fee-rep-paid', moduleId: 'fees' },
+                  { id: 'nav-fee-rep-unpaid', label: 'Unpaid Info', screen: 'fee-rep-unpaid', moduleId: 'fees' },
+                  { id: 'nav-fee-rep-waiver', label: 'Waiver Info', screen: 'fee-rep-waiver', moduleId: 'fees' },
+                  { id: 'nav-fee-rep-remove', label: 'Fee Remove Info', screen: 'fee-rep-remove', moduleId: 'fees' },
+                ],
+              },
+              {
+                id: 'nav-fee-rep-online-folder',
+                label: 'Online Payment',
+                screen: 'fee-rep-online',
+                moduleId: 'fees',
+                children: [
+                  { id: 'nav-fee-rep-online', label: 'Details', screen: 'fee-rep-online', moduleId: 'fees' },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'nav-fee-delete-folder',
+            label: 'Delete',
+            screen: 'fee-delete-collection',
+            moduleId: 'fees',
+            children: [
+              { id: 'nav-fee-delete-collection', label: 'Fee Collection', screen: 'fee-delete-collection', moduleId: 'fees' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'grp-open-payment',
+        label: 'Open Payment',
+        moduleId: 'fees',
+        children: [
+          {
+            id: 'nav-op-settings',
+            label: 'Settings',
+            screen: 'op-link-manage',
+            moduleId: 'fees',
+            children: [
+              { id: 'nav-op-link-manage', label: 'Link Manage', screen: 'op-link-manage', moduleId: 'fees' },
+              { id: 'nav-op-fee-config', label: 'Fee Configure', screen: 'op-fee-config', moduleId: 'fees' },
+            ],
+          },
+          {
+            id: 'nav-op-report',
+            label: 'Report',
+            screen: 'op-rep-transaction',
+            moduleId: 'fees',
+            children: [
+              { id: 'nav-op-rep-transaction', label: 'Transaction', screen: 'op-rep-transaction', moduleId: 'fees' },
+            ],
+          },
         ],
       },
       {
@@ -425,32 +986,164 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
         label: 'General Accounts',
         moduleId: 'accounts',
         children: [
-          { id: 'nav-acc-voucher', label: 'Voucher & Fund Transfer', screen: 'acc-voucher', moduleId: 'accounts' },
-          { id: 'nav-acc-reports', label: 'Balance Sheet & Cash Flow', screen: 'acc-reports', moduleId: 'accounts' },
+          {
+            id: 'nav-acc-voucher-entry',
+            label: 'Voucher Entry',
+            screen: 'acc-v-payment',
+            moduleId: 'accounts',
+            children: [
+              { id: 'nav-acc-v-payment', label: 'Payment', screen: 'acc-v-payment', moduleId: 'accounts' },
+              { id: 'nav-acc-v-receipt', label: 'Receipt', screen: 'acc-v-receipt', moduleId: 'accounts' },
+              { id: 'nav-acc-v-contra', label: 'Contra', screen: 'acc-v-contra', moduleId: 'accounts' },
+              { id: 'nav-acc-v-journal', label: 'Journal', screen: 'acc-v-journal', moduleId: 'accounts' },
+              { id: 'nav-acc-v-transfer', label: 'Fund Transfer', screen: 'acc-v-transfer', moduleId: 'accounts' },
+              { id: 'nav-acc-v-delete', label: 'Voucher Delete', screen: 'acc-v-delete', moduleId: 'accounts' },
+            ],
+          },
+          {
+            id: 'nav-acc-core-reports',
+            label: 'Core Reports',
+            screen: 'acc-rep-balance',
+            moduleId: 'accounts',
+            children: [
+              { id: 'nav-acc-rep-balance', label: 'Balance Sheet', screen: 'acc-rep-balance', moduleId: 'accounts' },
+              { id: 'nav-acc-rep-trial', label: 'Trial Balance', screen: 'acc-rep-trial', moduleId: 'accounts' },
+              { id: 'nav-acc-rep-income', label: 'Income Statement', screen: 'acc-rep-income', moduleId: 'accounts' },
+              { id: 'nav-acc-rep-book', label: 'Account Book', screen: 'acc-rep-book', moduleId: 'accounts' },
+              { id: 'nav-acc-rep-cashflow', label: 'Cash Flow Statement', screen: 'acc-rep-cashflow', moduleId: 'accounts' },
+            ],
+          },
+          {
+            id: 'nav-acc-tx-reports',
+            label: 'Transaction Reports',
+            screen: 'acc-tx-voucher',
+            moduleId: 'accounts',
+            children: [
+              { id: 'nav-acc-tx-voucher', label: 'Voucher Wise', screen: 'acc-tx-voucher', moduleId: 'accounts' },
+              { id: 'nav-acc-tx-user', label: 'User Wise', screen: 'acc-tx-user', moduleId: 'accounts' },
+              { id: 'nav-acc-tx-transfer', label: 'Fund Transfer', screen: 'acc-tx-transfer', moduleId: 'accounts' },
+            ],
+          },
         ],
       },
+    ],
+  },
+  {
+    title: 'Routine Management',
+    groups: [
       {
         id: 'grp-routine',
-        label: 'Routine Management',
+        label: 'Routine',
         moduleId: 'routine',
         children: [
-          { id: 'nav-routine-class', label: 'Class & Exam Routine', screen: 'routine-manage', moduleId: 'routine' },
+          {
+            id: 'nav-rt-create',
+            label: 'Create Routine',
+            screen: 'rt-create-class',
+            moduleId: 'routine',
+            children: [
+              { id: 'nav-rt-create-class', label: 'Class Routine', screen: 'rt-create-class', moduleId: 'routine' },
+              { id: 'nav-rt-create-exam', label: 'Exam Routine', screen: 'rt-create-exam', moduleId: 'routine' },
+            ],
+          },
+          {
+            id: 'nav-rt-report',
+            label: 'Report',
+            screen: 'rt-rep-student',
+            moduleId: 'routine',
+            children: [
+              {
+                id: 'nav-rt-rep-class-folder',
+                label: 'Class Routine',
+                screen: 'rt-rep-student',
+                moduleId: 'routine',
+                children: [
+                  { id: 'nav-rt-rep-student', label: 'Student Routine', screen: 'rt-rep-student', moduleId: 'routine' },
+                  { id: 'nav-rt-rep-hr', label: 'HR Routine', screen: 'rt-rep-hr', moduleId: 'routine' },
+                ],
+              },
+              {
+                id: 'nav-rt-rep-exam-folder',
+                label: 'Exam Routine',
+                screen: 'rt-rep-exam',
+                moduleId: 'routine',
+                children: [
+                  { id: 'nav-rt-rep-exam', label: 'Exam Routine', screen: 'rt-rep-exam', moduleId: 'routine' },
+                ],
+              },
+            ],
+          },
         ],
       },
+    ],
+  },
+  {
+    title: 'Layout Management',
+    groups: [
       {
         id: 'grp-layout',
         label: 'Layout & Certificate',
         moduleId: 'layout',
         children: [
-          { id: 'nav-layout-cards', label: 'ID Card, Admit & TC', screen: 'layout-cards', moduleId: 'layout' },
+          { id: 'nav-ly-template-config', label: 'Template Config', screen: 'ly-template-config', moduleId: 'layout' },
+          {
+            id: 'nav-ly-generate',
+            label: 'Generate Template',
+            screen: 'ly-student-id',
+            moduleId: 'layout',
+            children: [
+              { id: 'nav-ly-student-id', label: 'Student ID Card', screen: 'ly-student-id', moduleId: 'layout' },
+              { id: 'nav-ly-hr-id', label: 'HR ID Card', screen: 'ly-hr-id', moduleId: 'layout' },
+              { id: 'nav-ly-admit-card', label: 'Admit Card', screen: 'ly-admit-card', moduleId: 'layout' },
+              { id: 'nav-ly-seat-card', label: 'Seat Card', screen: 'ly-seat-card', moduleId: 'layout' },
+              { id: 'nav-ly-tc', label: 'Transfer Certificate', screen: 'ly-tc', moduleId: 'layout' },
+              { id: 'nav-ly-testimonial', label: 'Testimonial', screen: 'ly-testimonial', moduleId: 'layout' },
+            ],
+          },
         ],
       },
+    ],
+  },
+  {
+    title: 'Message & Notification',
+    groups: [
       {
         id: 'grp-messages',
-        label: 'Message & Notification',
+        label: 'Message',
         moduleId: 'messages',
         children: [
-          { id: 'nav-msg-sms', label: 'Send SMS & Templates', screen: 'msg-sms', moduleId: 'messages' },
+          {
+            id: 'nav-msg-create',
+            label: 'Create',
+            screen: 'msg-tpl-general',
+            moduleId: 'messages',
+            children: [
+              { id: 'nav-msg-tpl-general', label: 'General Template', screen: 'msg-tpl-general', moduleId: 'messages' },
+              { id: 'nav-msg-tpl-custom', label: 'Custom Template', screen: 'msg-tpl-custom', moduleId: 'messages' },
+              { id: 'nav-msg-phonebook', label: 'Phone Book', screen: 'msg-phonebook', moduleId: 'messages' },
+              { id: 'nav-msg-purchase-sms', label: 'Purchase SMS', screen: 'msg-purchase-sms', moduleId: 'messages' },
+            ],
+          },
+          {
+            id: 'nav-msg-send',
+            label: 'Send SMS',
+            screen: 'msg-send-notification',
+            moduleId: 'messages',
+            children: [
+              { id: 'nav-msg-send-notification', label: 'Notification Wise', screen: 'msg-send-notification', moduleId: 'messages' },
+              { id: 'nav-msg-send-person', label: 'Person Wise', screen: 'msg-send-person', moduleId: 'messages' },
+            ],
+          },
+          {
+            id: 'nav-msg-report',
+            label: 'Report',
+            screen: 'msg-rep-sent',
+            moduleId: 'messages',
+            children: [
+              { id: 'nav-msg-rep-sent', label: 'Send SMS', screen: 'msg-rep-sent', moduleId: 'messages' },
+              { id: 'nav-msg-rep-purchase', label: 'Purchase SMS', screen: 'msg-rep-purchase', moduleId: 'messages' },
+            ],
+          },
         ],
       },
     ],
@@ -459,13 +1152,98 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
     title: 'Administration',
     groups: [
       {
-        id: 'grp-admin',
-        label: 'User & Portal',
+        id: 'grp-user-management',
+        label: 'User Management',
         moduleId: 'settings',
         children: [
-          { id: 'nav-portal-users', label: 'Portal Users & Roles', screen: 'portal-users', moduleId: 'settings' },
-          { id: 'nav-online-adm', label: 'Online Admission', screen: 'adm-online', moduleId: 'admission' },
-          { id: 'nav-subscription', label: 'Subscription & Billing', screen: 'help-subscription', moduleId: 'dashboard' },
+          {
+            id: 'nav-um-role-folder',
+            label: 'Role & Permission',
+            screen: 'um-create-role',
+            moduleId: 'settings',
+            children: [
+              { id: 'nav-um-create-role', label: 'Create Role', screen: 'um-create-role', moduleId: 'settings' },
+              { id: 'nav-um-create-user', label: 'Create User', screen: 'um-create-user', moduleId: 'settings' },
+            ],
+          },
+          { id: 'nav-um-auto-enroll', label: 'Auto Enroll', screen: 'um-auto-enroll', moduleId: 'settings' },
+        ],
+      },
+      {
+        id: 'grp-online-admission',
+        label: 'Online Admission',
+        moduleId: 'admission',
+        children: [
+          {
+            id: 'nav-adm-setting',
+            label: 'Setting',
+            screen: 'adm-config',
+            moduleId: 'admission',
+            children: [
+              { id: 'nav-adm-link-manage', label: 'Link Manage', screen: 'adm-link-manage', moduleId: 'admission' },
+              { id: 'nav-adm-subject-mapping', label: 'Subject Mapping', screen: 'adm-subject-mapping', moduleId: 'admission' },
+              { id: 'nav-adm-fee-config', label: 'Fee Config', screen: 'adm-fee-config', moduleId: 'admission' },
+              { id: 'nav-adm-config', label: 'Admission Config', screen: 'adm-config', moduleId: 'admission' },
+            ],
+          },
+          {
+            id: 'nav-adm-process',
+            label: 'Process',
+            screen: 'adm-admit-student',
+            moduleId: 'admission',
+            children: [
+              { id: 'nav-adm-admit-student', label: 'Admit Student', screen: 'adm-admit-student', moduleId: 'admission' },
+              { id: 'nav-adm-exam-marks', label: 'Admission Exam Marks', screen: 'adm-exam-marks', moduleId: 'admission' },
+            ],
+          },
+          {
+            id: 'nav-adm-report',
+            label: 'Report',
+            screen: 'adm-rep-fund',
+            moduleId: 'admission',
+            children: [
+              { id: 'nav-adm-rep-fund', label: 'Fund Wise Report', screen: 'adm-rep-fund', moduleId: 'admission' },
+              {
+                id: 'nav-adm-rep-applicant',
+                label: 'Applicant',
+                screen: 'adm-rep-applicant-info',
+                moduleId: 'admission',
+                children: [
+                  { id: 'nav-adm-rep-applicant-info', label: 'Applicant Info', screen: 'adm-rep-applicant-info', moduleId: 'admission' },
+                  { id: 'nav-adm-rep-register', label: 'Admission Register', screen: 'adm-rep-register', moduleId: 'admission' },
+                ],
+              },
+              {
+                id: 'nav-adm-rep-payment',
+                label: 'Payment Info',
+                screen: 'adm-rep-collection',
+                moduleId: 'admission',
+                children: [
+                  { id: 'nav-adm-rep-collection', label: 'Collection Info', screen: 'adm-rep-collection', moduleId: 'admission' },
+                ],
+              },
+              {
+                id: 'nav-adm-rep-subject-folder',
+                label: 'Subject',
+                screen: 'adm-rep-subject',
+                moduleId: 'admission',
+                children: [
+                  { id: 'nav-adm-rep-subject', label: 'Subject Details', screen: 'adm-rep-subject', moduleId: 'admission' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'grp-help-mate',
+        label: 'Help Mate',
+        moduleId: 'dashboard',
+        children: [
+          { id: 'nav-help-support', label: 'Support Portal', screen: 'help-support', moduleId: 'dashboard' },
+          { id: 'nav-subscription', label: 'Subscription Info', screen: 'help-subscription', moduleId: 'dashboard' },
+          { id: 'nav-help-billing', label: 'Billing Info', screen: 'help-billing', moduleId: 'dashboard' },
+          { id: 'nav-help-token', label: 'Token Submit', screen: 'help-token', moduleId: 'dashboard' },
         ],
       },
     ],

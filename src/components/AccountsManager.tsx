@@ -46,6 +46,7 @@ interface AccountsManagerProps {
   onAccountsSetupUpdated: (nextSetup: AccountsSetupPayload) => void;
   onGoReports: () => void;
   onGoVouchers: () => void;
+  initialVoucherType?: VoucherType;
 }
 
 function getTodayStr(): string {
@@ -65,6 +66,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
   onAccountsSetupUpdated,
   onGoReports,
   onGoVouchers,
+  initialVoucherType,
 }) => {
   const [subTab, setSubTab] = useState<'vouchers' | 'coa'>('vouchers');
   const [monthKey, setMonthKey] = useState<string>(getCurrentMonthKey);
@@ -72,7 +74,13 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
   const [loadingLedger, setLoadingLedger] = useState(false);
 
   // Voucher Form State
-  const [voucherType, setVoucherType] = useState<VoucherType>('Income');
+  const [voucherType, setVoucherType] = useState<VoucherType>(initialVoucherType || 'Income');
+  useEffect(() => {
+    if (initialVoucherType) {
+      setVoucherType(initialVoucherType);
+      setSubTab('vouchers');
+    }
+  }, [initialVoucherType]);
   const [voucherDate, setVoucherDate] = useState(getTodayStr);
   const [accountHeadId, setAccountHeadId] = useState(accountsSetup.heads[0]?.id || '');
   const [paymentMode, setPaymentMode] = useState<AccountPaymentMode>('Cash');

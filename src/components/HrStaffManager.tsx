@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookUser,
   Camera,
@@ -40,6 +40,7 @@ interface HrStaffManagerProps {
   subjectsConfig: SubjectsPayload;
   staff: StaffMemberRecord[];
   assignments: HrAssignmentsPayload;
+  initialAssignTab?: 'class' | 'subject';
   onStaffUpdated: (nextStaff: StaffMemberRecord[], nextStats: InstituteStats) => void;
   onInstituteUpdated?: (patch: Partial<Institute>) => void;
   onAssignmentsUpdated: (next: HrAssignmentsPayload) => void;
@@ -73,6 +74,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
   subjectsConfig,
   staff,
   assignments,
+  initialAssignTab,
   onStaffUpdated,
   onInstituteUpdated,
   onAssignmentsUpdated,
@@ -106,7 +108,11 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
   });
 
   // Assignments state
-  const [assignTab, setAssignTab] = useState<'class' | 'subject'>('class');
+  const [assignTab, setAssignTab] = useState<'class' | 'subject'>(initialAssignTab || 'class');
+
+  useEffect(() => {
+    if (initialAssignTab) setAssignTab(initialAssignTab);
+  }, [initialAssignTab]);
   const [ctYear, setCtYear] = useState(masterConfig.activeYear || masterConfig.academicYears[0] || '2026');
   const [ctDept, setCtDept] = useState(masterConfig.departments[0] || 'School');
   const [ctClass, setCtClass] = useState(masterConfig.classes[0] || 'Six');

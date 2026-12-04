@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Calendar,
@@ -32,6 +32,9 @@ import type {
 
 interface RoutineAndLayoutManagerProps {
   mode: 'routine-manage' | 'layout-cards';
+  initialRoutineTab?: 'class' | 'exam';
+  initialLayoutTab?: 'id-card' | 'admit' | 'certificate' | 'settings';
+  initialCertType?: 'tc' | 'testimonial';
   institute: Institute;
   currentUid: string;
   canEdit: boolean;
@@ -58,6 +61,9 @@ const WEEK_DAYS = [
 
 export const RoutineAndLayoutManager: React.FC<RoutineAndLayoutManagerProps> = ({
   mode,
+  initialRoutineTab,
+  initialLayoutTab,
+  initialCertType,
   institute,
   currentUid,
   canEdit,
@@ -82,7 +88,7 @@ export const RoutineAndLayoutManager: React.FC<RoutineAndLayoutManagerProps> = (
   const [section, setSection] = useState(masterConfig.sections[0] || 'A');
 
   // Routine states
-  const [routineTab, setRoutineTab] = useState<'class' | 'exam'>('class');
+  const [routineTab, setRoutineTab] = useState<'class' | 'exam'>(initialRoutineTab || 'class');
   const [dayOfWeek, setDayOfWeek] = useState('Saturday');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('09:45');
@@ -106,13 +112,25 @@ export const RoutineAndLayoutManager: React.FC<RoutineAndLayoutManagerProps> = (
 
   // Layout & Certificate states
   const [layoutTab, setLayoutTab] = useState<'id-card' | 'admit' | 'certificate' | 'settings'>(
-    'id-card'
+    initialLayoutTab || 'id-card'
   );
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   // Certificate fields
-  const [certType, setCertType] = useState<'tc' | 'testimonial'>('tc');
+  const [certType, setCertType] = useState<'tc' | 'testimonial'>(initialCertType || 'tc');
+
+  useEffect(() => {
+    if (initialRoutineTab) setRoutineTab(initialRoutineTab);
+  }, [initialRoutineTab]);
+
+  useEffect(() => {
+    if (initialLayoutTab) setLayoutTab(initialLayoutTab);
+  }, [initialLayoutTab]);
+
+  useEffect(() => {
+    if (initialCertType) setCertType(initialCertType);
+  }, [initialCertType]);
   const [certStudentId, setCertStudentId] = useState(students[0]?.id || '');
   const [certIssueDate, setCertIssueDate] = useState(new Date().toISOString().slice(0, 10));
   const [certSerialNo, setCertSerialNo] = useState(

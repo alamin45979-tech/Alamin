@@ -1,0 +1,752 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Copy,
+  Download,
+  Network,
+  Plus,
+  Printer,
+  Receipt,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
+import { useLanguage } from '../lib/i18n';
+import { saveFeeConfigMeta } from '../services/financeService';
+import type {
+  FeeConfigPayload,
+  Institute,
+  InstituteStats,
+  OpenPaymentFeeConfigItem,
+  OpenPaymentLinkItem,
+  OpenPaymentTransactionItem,
+} from '../types/portal';
+
+export type OpenPaymentScreen = 'op-link-manage' | 'op-fee-config' | 'op-rep-transaction';
+
+interface OpenPaymentSuiteProps {
+  screen: OpenPaymentScreen;
+  institute: Institute;
+  currentUid: string;
+  canEdit: boolean;
+  feeConfig: FeeConfigPayload;
+  onFeeConfigUpdated: (nextConfig: FeeConfigPayload, nextStats: InstituteStats) => void;
+}
+
+const CHANNELS: OpenPaymentTransactionItem['channel'][] = [
+  'bKash',
+  'Nagad',
+  'Rocket',
+  'Card',
+  'Bank',
+  'Cash',
+];
+
+const fmtTk = (n: number) => `৳${Math.round(n || 0).toLocaleString('en-IN')}`;
+
+function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
+  const esc = (v: string | number) => {
+    const s = String(v ?? '');
+    return s.includes(',') || s.includes('"') || s.includes('\n')
+      ? `"${s.replace(/"/g, '""')}"`
+      : s;
+  };
+  const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export const OpenPaymentSuite: React.FC<OpenPaymentSuiteProps> = ({
+  screen,
+  institute,
+  currentUid,
+  canEdit,
+  feeConfig,
+  onFeeConfigUpdated,
+}) => {
+  const { lang } = useLanguage();
+  const isBn = lang === 'bn';
+
+  const links = feeConfig.openPaymentLinks || [];
+  const feeItems = feeConfig.openPaymentFees || [];
+  const transactions = feeConfig.openPaymentTransactions || [];
+
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFeedback(null);
+  }, [screen]);
+
+  const persistPatch = async (patch: Partial<FeeConfigPayload>, msg: string) => {
+    if (!canEdit) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const merged = await saveFeeConfigMeta(institute.id, currentUid, feeConfig, patch);
+      onFeeConfigUpdated(merged, institute.stats);
+      setFeedback({ type: 'success', text: msg });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to save open payment data.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // 1. Link Manage
+  const [linkTitle, setLinkTitle] = useState('');
+  const [linkCategory, setLinkCategory] = useState('Admission / Event');
+  const [linkDesc, setLinkDesc] = useState('');
+  const [linkDefaultAmt, setLinkDefaultAmt] = useState('500');
+  const [linkAllowCustom, setLinkAllowCustom] = useState(true);
+  const [linkExpires, setLinkExpires] = useState('2026-12-31');
+
+  const handleCreateLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkTitle.trim()) return;
+    const slug = linkTitle
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || `pay-${Date.now().toString(36)}`;
+    const item: OpenPaymentLinkItem = {
+      id: `opl_${Date.now().toString(36)}`,
+      title: linkTitle.trim(),
+      slug: `${institute.code.toLowerCase()}-${slug}`,
+      category: linkCategory,
+      description: linkDesc.trim(),
+      allowCustomAmount: linkAllowCustom,
+      defaultAmount: Math.max(0, Number(linkDefaultAmt) || 0),
+      expiresAt: linkExpires,
+      active: true,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    await persistPatch(
+      { openPaymentLinks: [item, ...links] },
+      isBn ? 'নতুন পেমেন্ট লিংক তৈরি হয়েছে।' : 'Open payment link created.'
+    );
+    setLinkTitle('');
+    setLinkDesc('');
+  };
+
+  const handleCopyUrl = (link: OpenPaymentLinkItem) => {
+    const url = `${window.location.origin}/?pay=${encodeURIComponent(link.slug)}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedId(link.id);
+    setTimeout(() => setCopiedId(null), 1800);
+  };
+
+  // 2. Fee Configure
+  const [cfgLinkId, setCfgLinkId] = useState(links[0]?.id || '');
+  useEffect(() => {
+    if (links.length > 0 && !links.some((l) => l.id === cfgLinkId)) {
+      setCfgLinkId(links[0].id);
+    }
+  }, [links, cfgLinkId]);
+
+  const [cfgFeeName, setCfgFeeName] = useState('');
+  const [cfgFeeAmt, setCfgFeeAmt] = useState('300');
+  const [cfgMandatory, setCfgMandatory] = useState(true);
+
+  const handleAddFeeConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const link = links.find((l) => l.id === cfgLinkId);
+    if (!link || !cfgFeeName.trim()) {
+      setFeedback({
+        type: 'error',
+        text: isBn ? 'লিংক ও ফি-এর নাম দিন।' : 'Select a link and enter a fee name.',
+      });
+      return;
+    }
+    const item: OpenPaymentFeeConfigItem = {
+      id: `opf_${Date.now().toString(36)}`,
+      linkId: link.id,
+      linkTitle: link.title,
+      feeName: cfgFeeName.trim(),
+      amount: Math.max(0, Number(cfgFeeAmt) || 0),
+      mandatory: cfgMandatory,
+      active: true,
+    };
+    await persistPatch(
+      { openPaymentFees: [item, ...feeItems] },
+      isBn ? 'ওপেন পেমেন্ট ফি যুক্ত হয়েছে।' : 'Open payment fee item saved.'
+    );
+    setCfgFeeName('');
+  };
+
+  // 3. Transactions Report + Record entry
+  const [trxLinkId, setTrxLinkId] = useState(links[0]?.id || '');
+  const [trxPayer, setTrxPayer] = useState('');
+  const [trxPhone, setTrxPhone] = useState('');
+  const [trxRef, setTrxRef] = useState('');
+  const [trxAmt, setTrxAmt] = useState('500');
+  const [trxChannel, setTrxChannel] = useState<OpenPaymentTransactionItem['channel']>('bKash');
+  const [trxFilter, setTrxFilter] = useState('all');
+
+  const handleRecordTrx = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trxPayer.trim()) return;
+    const link = links.find((l) => l.id === trxLinkId);
+    const item: OpenPaymentTransactionItem = {
+      id: `opt_${Date.now().toString(36)}`,
+      trxId: `TRX-${Date.now().toString().slice(-6)}`,
+      date: new Date().toISOString().slice(0, 10),
+      linkId: link?.id || 'general',
+      linkTitle: link?.title || 'General Open Payment',
+      payerName: trxPayer.trim(),
+      payerPhone: trxPhone.trim(),
+      reference: trxRef.trim() || 'Manual Entry',
+      amount: Math.max(0, Number(trxAmt) || 0),
+      channel: trxChannel,
+      status: 'paid',
+      note: '',
+    };
+    await persistPatch(
+      { openPaymentTransactions: [item, ...transactions] },
+      isBn ? 'লেনদেন রেকর্ড করা হয়েছে।' : 'Open payment transaction recorded.'
+    );
+    setTrxPayer('');
+    setTrxPhone('');
+    setTrxRef('');
+  };
+
+  const visibleTrx = useMemo(
+    () =>
+      transactions.filter((t) =>
+        trxFilter === 'all' ? true : t.status === trxFilter || t.channel === trxFilter
+      ),
+    [transactions, trxFilter]
+  );
+
+  const totalPaidAmt = useMemo(
+    () =>
+      visibleTrx
+        .filter((t) => t.status === 'paid')
+        .reduce((acc, t) => acc + Number(t.amount || 0), 0),
+    [visibleTrx]
+  );
+
+  const meta: Record<OpenPaymentScreen, { title: string; subtitle: string; icon: React.ReactNode }> = {
+    'op-link-manage': {
+      title: isBn ? 'ওপেন পেমেন্ট — লিংক ব্যবস্থাপনা' : 'Open Payment — Link Manage',
+      subtitle: isBn ? 'ভর্তি ফরম, ইভেন্ট বা অনুদানের জন্য শেয়ারযোগ্য পেমেন্ট লিংক তৈরি করুন' : 'Create and manage shareable payment links for events, forms, or donations',
+      icon: <Network className="w-5 h-5 text-blue-600" />,
+    },
+    'op-fee-config': {
+      title: isBn ? 'ওপেন পেমেন্ট — ফি কনফিগার' : 'Open Payment — Fee Configure',
+      subtitle: isBn ? 'প্রতিটি পেমেন্ট লিংকের জন্য নির্ধারিত ফি ও পরিমাণ যুক্ত করুন' : 'Attach mandatory or optional fee items to each open payment link',
+      icon: <SlidersHorizontal className="w-5 h-5 text-blue-600" />,
+    },
+    'op-rep-transaction': {
+      title: isBn ? 'ওপেন পেমেন্ট — লেনদেন রিপোর্ট' : 'Open Payment — Transactions',
+      subtitle: isBn ? 'সকল ওপেন পেমেন্ট লেনদেন রেকর্ড, প্রিন্ট ও CSV ডাউনলোড করুন' : 'Record, monitor, print, and export open payment transactions',
+      icon: <Receipt className="w-5 h-5 text-blue-600" />,
+    },
+  };
+
+  const cur = meta[screen];
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-3.5 shadow-sm print:hidden">
+        <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+          {cur.icon}
+        </div>
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">{cur.title}</h2>
+          <p className="text-sm text-slate-500 mt-0.5">{cur.subtitle}</p>
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className={`rounded-xl px-4 py-3 text-sm flex items-center gap-2 border print:hidden ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* 1. LINK MANAGE */}
+      {screen === 'op-link-manage' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form
+            onSubmit={handleCreateLink}
+            className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 shadow-sm"
+          >
+            <h3 className="text-sm font-semibold text-slate-800">
+              {isBn ? 'নতুন পেমেন্ট লিংক' : 'Create Payment Link'}
+            </h3>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'শিরোনাম' : 'Link Title'}</label>
+              <input
+                value={linkTitle}
+                onChange={(e) => setLinkTitle(e.target.value)}
+                placeholder="Annual Sports / Admission Form"
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'ক্যাটাগরি' : 'Category'}</label>
+              <select
+                value={linkCategory}
+                onChange={(e) => setLinkCategory(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm bg-white"
+              >
+                <option>Admission / Event</option>
+                <option>Donation / Zakat</option>
+                <option>Certificate Fee</option>
+                <option>Study Tour / Picnic</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'ডিফল্ট টাকা (৳)' : 'Default (৳)'}</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={linkDefaultAmt}
+                  onChange={(e) => setLinkDefaultAmt(e.target.value)}
+                  className="w-full h-10 px-2.5 rounded-lg border border-slate-300 text-sm tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'মেয়াদ' : 'Expires'}</label>
+                <input
+                  type="date"
+                  value={linkExpires}
+                  onChange={(e) => setLinkExpires(e.target.value)}
+                  className="w-full h-10 px-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'বিবরণ' : 'Description'}</label>
+              <input
+                value={linkDesc}
+                onChange={(e) => setLinkDesc(e.target.value)}
+                placeholder={isBn ? 'সংক্ষিপ্ত নোট' : 'Short note'}
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={linkAllowCustom}
+                onChange={(e) => setLinkAllowCustom(e.target.checked)}
+                className="rounded border-slate-300 text-blue-600"
+              />
+              {isBn ? 'কাস্টম টাকা এন্ট্রি করার অনুমতি' : 'Allow custom amount'}
+            </label>
+            {canEdit && (
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> {isBn ? 'লিংক তৈরি করুন' : 'Create Link'}
+              </button>
+            )}
+          </form>
+
+          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 text-sm font-semibold text-slate-800">
+              {isBn ? 'সক্রিয় পেমেন্ট লিংকসমূহ' : 'Open Payment Links'} ({links.length})
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                  <tr>
+                    <th className="text-left px-4 py-2.5 font-semibold">{isBn ? 'শিরোনাম / স্লাগ' : 'Title / Slug'}</th>
+                    <th className="text-left px-3 py-2.5 font-semibold">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                    <th className="text-right px-3 py-2.5 font-semibold">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                    <th className="text-center px-3 py-2.5 font-semibold">{isBn ? 'মেয়াদ' : 'Expires'}</th>
+                    <th className="text-right px-4 py-2.5 font-semibold">{isBn ? 'অ্যাকশন' : 'Action'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {links.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                        {isBn ? 'কোনো ওপেন পেমেন্ট লিংক নেই।' : 'No payment links created yet.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    links.map((l) => (
+                      <tr key={l.id}>
+                        <td className="px-4 py-2.5">
+                          <div className="font-medium text-slate-900">{l.title}</div>
+                          <div className="text-xs text-blue-600 font-mono">/?pay={l.slug}</div>
+                        </td>
+                        <td className="px-3 py-2.5 text-xs text-slate-600">{l.category}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums font-semibold">{fmtTk(l.defaultAmount)}</td>
+                        <td className="px-3 py-2.5 text-center tabular-nums text-xs text-slate-500">{l.expiresAt}</td>
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyUrl(l)}
+                            className="h-7 px-2.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1 mr-1.5"
+                          >
+                            <Copy className="w-3 h-3" />
+                            {copiedId === l.id ? (isBn ? 'কপি হয়েছে' : 'Copied') : (isBn ? 'কপি' : 'Copy')}
+                          </button>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                persistPatch(
+                                  { openPaymentLinks: links.filter((x) => x.id !== l.id) },
+                                  isBn ? 'লিংক মুছে ফেলা হয়েছে।' : 'Payment link deleted.'
+                                )
+                              }
+                              className="p-1.5 rounded text-rose-600 hover:bg-rose-50 align-middle"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. FEE CONFIGURE */}
+      {screen === 'op-fee-config' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form
+            onSubmit={handleAddFeeConfig}
+            className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 shadow-sm"
+          >
+            <h3 className="text-sm font-semibold text-slate-800">
+              {isBn ? 'লিংকে ফি যুক্ত করুন' : 'Add Fee Item to Link'}
+            </h3>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'পেমেন্ট লিংক' : 'Payment Link'}</label>
+              <select
+                value={cfgLinkId}
+                onChange={(e) => setCfgLinkId(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm bg-white"
+              >
+                {links.length === 0 && <option value="">{isBn ? 'আগে লিংক তৈরি করুন' : 'Create a link first'}</option>}
+                {links.map((l) => (
+                  <option key={l.id} value={l.id}>{l.title}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'ফি-এর নাম' : 'Fee Item Name'}</label>
+              <input
+                value={cfgFeeName}
+                onChange={(e) => setCfgFeeName(e.target.value)}
+                placeholder="Form Fee / Registration"
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'পরিমাণ (৳)' : 'Amount (৳)'}</label>
+              <input
+                type="number"
+                min={0}
+                value={cfgFeeAmt}
+                onChange={(e) => setCfgFeeAmt(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm tabular-nums"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cfgMandatory}
+                onChange={(e) => setCfgMandatory(e.target.checked)}
+                className="rounded border-slate-300 text-blue-600"
+              />
+              {isBn ? 'বাধ্যতামূলক (Mandatory)' : 'Mandatory item'}
+            </label>
+            {canEdit && (
+              <button
+                type="submit"
+                disabled={saving || links.length === 0}
+                className="w-full h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <Plus className="w-4 h-4" /> {isBn ? 'সংরক্ষণ করুন' : 'Add Fee Item'}
+              </button>
+            )}
+          </form>
+
+          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 text-sm font-semibold text-slate-800">
+              {isBn ? 'কনফিগারকৃত ফি তালিকা' : 'Configured Open Payment Fees'} ({feeItems.length})
+            </div>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                <tr>
+                  <th className="text-left px-4 py-2.5 font-semibold">{isBn ? 'লিংক' : 'Link'}</th>
+                  <th className="text-left px-3 py-2.5 font-semibold">{isBn ? 'ফি আইটেম' : 'Fee Item'}</th>
+                  <th className="text-right px-3 py-2.5 font-semibold">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                  <th className="text-center px-3 py-2.5 font-semibold">{isBn ? 'ধরন' : 'Rule'}</th>
+                  {canEdit && <th className="px-3 py-2.5"></th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {feeItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                      {isBn ? 'কোনো ফি আইটেম যুক্ত নেই।' : 'No fee items configured yet.'}
+                    </td>
+                  </tr>
+                ) : (
+                  feeItems.map((f) => (
+                    <tr key={f.id}>
+                      <td className="px-4 py-2 text-slate-600">{f.linkTitle}</td>
+                      <td className="px-3 py-2 font-medium text-slate-900">{f.feeName}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-semibold">{fmtTk(f.amount)}</td>
+                      <td className="px-3 py-2 text-center text-xs text-slate-600">
+                        {f.mandatory ? (isBn ? 'বাধ্যতামূলক' : 'Mandatory') : (isBn ? 'ঐচ্ছিক' : 'Optional')}
+                      </td>
+                      {canEdit && (
+                        <td className="px-3 py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              persistPatch(
+                                { openPaymentFees: feeItems.filter((x) => x.id !== f.id) },
+                                isBn ? 'মুছে ফেলা হয়েছে।' : 'Fee item removed.'
+                              )
+                            }
+                            className="p-1.5 rounded text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* 3. TRANSACTION REPORT */}
+      {screen === 'op-rep-transaction' && (
+        <div className="space-y-5">
+          {canEdit && (
+            <form
+              onSubmit={handleRecordTrx}
+              className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-end gap-3 print:hidden"
+            >
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'লিংক' : 'Link'}</label>
+                <select
+                  value={trxLinkId}
+                  onChange={(e) => setTrxLinkId(e.target.value)}
+                  className="h-9 px-2.5 rounded-lg border border-slate-300 text-sm bg-white"
+                >
+                  <option value="general">{isBn ? 'সাধারণ' : 'General'}</option>
+                  {links.map((l) => (
+                    <option key={l.id} value={l.id}>{l.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-[150px] flex-1">
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'প্রদানকারীর নাম' : 'Payer Name'}</label>
+                <input
+                  value={trxPayer}
+                  onChange={(e) => setTrxPayer(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div className="w-32">
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'ফোন' : 'Phone'}</label>
+                <input
+                  value={trxPhone}
+                  onChange={(e) => setTrxPhone(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-sm tabular-nums"
+                />
+              </div>
+              <div className="w-24">
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'টাকা (৳)' : 'Amount'}</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={trxAmt}
+                  onChange={(e) => setTrxAmt(e.target.value)}
+                  className="w-full h-9 px-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                />
+              </div>
+              <div className="w-28">
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'মাধ্যম' : 'Channel'}</label>
+                <select
+                  value={trxChannel}
+                  onChange={(e) => setTrxChannel(e.target.value as OpenPaymentTransactionItem['channel'])}
+                  className="w-full h-9 px-2 rounded-lg border border-slate-300 text-sm bg-white"
+                >
+                  {CHANNELS.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="w-32">
+                <label className="block text-xs font-medium text-slate-600 mb-1">{isBn ? 'রেফারেন্স' : 'Trx Ref'}</label>
+                <input
+                  value={trxRef}
+                  onChange={(e) => setTrxRef(e.target.value)}
+                  placeholder="Ref ID"
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={saving}
+                className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> {isBn ? 'রেকর্ড' : 'Record'}
+              </button>
+            </form>
+          )}
+
+          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {isBn ? 'লেনদেন তালিকা' : 'Open Payment Transactions'} ({visibleTrx.length})
+                </h3>
+                <p className="text-xs text-emerald-700 font-semibold tabular-nums">
+                  {isBn ? 'মোট প্রাপ্ত:' : 'Total Paid:'} {fmtTk(totalPaidAmt)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 print:hidden">
+                <select
+                  value={trxFilter}
+                  onChange={(e) => setTrxFilter(e.target.value)}
+                  className="h-8 px-2.5 rounded-lg border border-slate-300 text-xs bg-white"
+                >
+                  <option value="all">{isBn ? 'সব চ্যানেল' : 'All Channels'}</option>
+                  {CHANNELS.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCsv(
+                      'open_payment_transactions.csv',
+                      ['TrxID', 'Date', 'Link', 'Payer', 'Phone', 'Channel', 'Ref', 'Amount', 'Status'],
+                      visibleTrx.map((t) => [
+                        t.trxId,
+                        t.date,
+                        t.linkTitle,
+                        t.payerName,
+                        t.payerPhone,
+                        t.channel,
+                        t.reference,
+                        t.amount,
+                        t.status,
+                      ])
+                    )
+                  }
+                  className="h-8 px-3 rounded-lg border border-slate-300 text-xs font-medium inline-flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" /> CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="h-8 px-3 rounded-lg bg-blue-600 text-white text-xs font-medium inline-flex items-center gap-1"
+                >
+                  <Printer className="w-3.5 h-3.5" /> {isBn ? 'প্রিন্ট' : 'Print'}
+                </button>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                  <tr>
+                    <th className="text-left px-4 py-2.5 font-semibold">TrxID / Date</th>
+                    <th className="text-left px-3 py-2.5 font-semibold">{isBn ? 'লিংক' : 'Link'}</th>
+                    <th className="text-left px-3 py-2.5 font-semibold">{isBn ? 'প্রদানকারী' : 'Payer'}</th>
+                    <th className="text-left px-3 py-2.5 font-semibold">{isBn ? 'মাধ্যম / রেফ' : 'Channel / Ref'}</th>
+                    <th className="text-right px-4 py-2.5 font-semibold">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                    {canEdit && <th className="px-3 py-2.5 print:hidden"></th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visibleTrx.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                        {isBn ? 'কোনো লেনদেন পাওয়া যায়নি।' : 'No open payment transactions recorded yet.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    visibleTrx.map((t) => (
+                      <tr key={t.id}>
+                        <td className="px-4 py-2 text-xs tabular-nums">
+                          <div className="font-semibold text-blue-700">{t.trxId}</div>
+                          <div className="text-slate-500">{t.date}</div>
+                        </td>
+                        <td className="px-3 py-2 text-slate-700 text-xs">{t.linkTitle}</td>
+                        <td className="px-3 py-2">
+                          <div className="font-medium text-slate-900">{t.payerName}</div>
+                          <div className="text-xs text-slate-500 tabular-nums">{t.payerPhone}</div>
+                        </td>
+                        <td className="px-3 py-2 text-xs text-slate-600">
+                          {t.channel} · {t.reference}
+                        </td>
+                        <td className="px-4 py-2 text-right tabular-nums font-semibold text-emerald-700">
+                          {fmtTk(t.amount)}
+                        </td>
+                        {canEdit && (
+                          <td className="px-3 py-2 text-right print:hidden">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                persistPatch(
+                                  { openPaymentTransactions: transactions.filter((x) => x.id !== t.id) },
+                                  isBn ? 'লেনদেন মুছে ফেলা হয়েছে।' : 'Transaction removed.'
+                                )
+                              }
+                              className="p-1.5 rounded text-rose-600 hover:bg-rose-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

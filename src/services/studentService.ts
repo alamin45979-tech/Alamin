@@ -12,6 +12,8 @@ import type {
   LeaveRecordDoc,
   LeaveTypeItem,
   StudentIndexPayload,
+  StudentPromotionBatch,
+  StudentPromotionSnapshotItem,
   StudentRecord,
   StudentRegistryDoc,
   StudentRegistryMeta,
@@ -214,7 +216,7 @@ export async function enrollStudentsBatch(
     }
   }
 
-  await saveAcademicConfig(institute.id, 'studentIndex', uid, { registries: nextMetas });
+  await saveAcademicConfig(institute.id, 'studentIndex', uid, { ...index, registries: nextMetas });
 
   const combined = [...existingAll, ...newStudents];
   const nextStats = await syncInstituteStats(institute.id, combined, institute.stats);
@@ -265,7 +267,7 @@ export async function updateOrMoveStudent(
     });
   }
 
-  await saveAcademicConfig(institute.id, 'studentIndex', uid, { registries: nextMetas });
+  await saveAcademicConfig(institute.id, 'studentIndex', uid, { ...index, registries: nextMetas });
   const nextStats = await syncInstituteStats(institute.id, nextAll, institute.stats);
   return { allStudents: nextAll, nextStats };
 }
@@ -331,9 +333,298 @@ export async function promoteStudentsBatch(
     else nextMetas.push(savedMeta);
   }
 
-  await saveAcademicConfig(institute.id, 'studentIndex', uid, { registries: nextMetas });
+  await saveAcademicConfig(institute.id, 'studentIndex', uid, { ...index, registries: nextMetas });
   const nextStats = await syncInstituteStats(institute.id, nextAll, institute.stats);
   return { allStudents: nextAll, nextStats };
+}
+
+export async function getStudentIndexMeta(instituteId: string): Promise<StudentIndexPayload> {
+  return (
+    (await getAcademicConfig<StudentIndexPayload>(instituteId, 'studentIndex')) || {
+      registries: [],
+    }
+  );
+}
+
+export async function saveStudentIndexMeta(
+  instituteId: string,
+  uid: string,
+  patch: Partial<Pick<StudentIndexPayload, 'attendanceTimeRules' | 'promotionBatches' | 'deviceLogs'>>
+): Promise<StudentIndexPayload> {
+  const existing = await getStudentIndexMeta(instituteId);
+  const next: StudentIndexPayload = {
+    ...existing,
+    ...patch,
+  };
+  await saveAcademicConfig(instituteId, 'studentIndex', uid, next);
+  return next;
+}
+
+export async function bulkUpdateStudents(
+  institute: Institute,
+  uid: string,
+  updates: Array<{ id: string; patch: Partial<StudentRecord> }>
+): Promise<{ allStudents: StudentRecord[]; nextStats: InstituteStats }> {
+  if (!updates.length) {
+    const { students } = await loadAllStudents(institute.id);
+    return { allStudents: students, nextStats: institute.stats };
+  }
+  const { students: existingAll, index } = await loadAllStudents(institute.id);
+  const patchMap = new Map<string, Partial<StudentRecord>>();
+  for (const u of updates) {
+    patchMap.set(u.id, { ...(patchMap.get(u.id) || {}), ...u.patch });
+  }
+
+  const touchedRegIds = new Set<string>();
+  const regMetaMap = new Map<string, { academicYear: string; department: string; className: string }>();
+
+  const nextAll = existingAll.map((s) => {
+    const patch = patchMap.get(s.id);
+    if (!patch) return s;
+    const oldRegId = makeRegistryId(s.academicYear, s.department, s.className);
+    touchedRegIds.add(oldRegId);
+    regMetaMap.set(oldRegId, {
+      academicYear: s.academicYear,
+      department: s.department,
+      className: s.className,
+    });
+    const updated: StudentRecord = { ...s, ...patch };
+    const newRegId = makeRegistryId(updated.academicYear, updated.department, updated.className);
+    touchedRegIds.add(newRegId);
+    regMetaMap.set(newRegId, {
+      academicYear: updated.academicYear,
+      department: updated.department,
+      className: updated.className,
+    });
+    return updated;
+  });
+
+  const nextMetas = [...index.registries];
+  for (const regId of touchedRegIds) {
+    const meta = regMetaMap.get(regId)!;
+    const list = nextAll.filter(
+      (s) => makeRegistryId(s.academicYear, s.department, s.className) === regId
+    );
+    const savedMeta = await saveRegistryDoc(institute.id, uid, meta, list);
+    const pos = nextMetas.findIndex((m) => m.registryId === regId);
+    if (pos >= 0) nextMetas[pos] = savedMeta;
+    else nextMetas.push(savedMeta);
+  }
+
+  await saveAcademicConfig(institute.id, 'studentIndex', uid, { ...index, registries: nextMetas });
+  const nextStats = await syncInstituteStats(institute.id, nextAll, institute.stats);
+  return { allStudents: nextAll, nextStats };
+}
+
+export async function promoteStudentsWithHistory(
+  institute: Institute,
+  uid: string,
+  mode: 'with-merit' | 'without-merit',
+  items: Array<{ studentId: string; newRoll: string; meritPosition?: number; gpa?: string }>,
+  target: {
+    academicYear: string;
+    session: string;
+    department: string;
+    className: string;
+    shift: string;
+    section: string;
+    group: string;
+  }
+): Promise<{
+  allStudents: StudentRecord[];
+  nextStats: InstituteStats;
+  batch: StudentPromotionBatch;
+  batches: StudentPromotionBatch[];
+}> {
+  const { students: existingAll, index } = await loadAllStudents(institute.id);
+  const itemMap = new Map(items.map((i) => [i.studentId, i]));
+  const touchedRegIds = new Set<string>();
+  const regMetaMap = new Map<string, { academicYear: string; department: string; className: string }>();
+  const snapshotItems: StudentPromotionSnapshotItem[] = [];
+  const fromLabels = new Set<string>();
+
+  const nextAll = existingAll.map((s) => {
+    const req = itemMap.get(s.id);
+    if (!req) return s;
+
+    const oldRegId = makeRegistryId(s.academicYear, s.department, s.className);
+    touchedRegIds.add(oldRegId);
+    regMetaMap.set(oldRegId, {
+      academicYear: s.academicYear,
+      department: s.department,
+      className: s.className,
+    });
+    fromLabels.add(`${s.academicYear} · ${s.className} (${s.section})`);
+
+    const nextRoll = req.newRoll.trim() || s.roll;
+    snapshotItems.push({
+      studentId: s.id,
+      studentCode: s.studentCode,
+      studentName: s.name,
+      prevAcademicYear: s.academicYear,
+      prevSession: s.session,
+      prevDepartment: s.department,
+      prevClassName: s.className,
+      prevShift: s.shift,
+      prevSection: s.section,
+      prevGroup: s.group,
+      prevRoll: s.roll,
+      newRoll: nextRoll,
+      ...(req.meritPosition !== undefined ? { meritPosition: req.meritPosition } : {}),
+      ...(req.gpa ? { gpa: req.gpa } : {}),
+    });
+
+    const promoted: StudentRecord = {
+      ...s,
+      academicYear: target.academicYear,
+      session: target.session,
+      department: target.department,
+      className: target.className,
+      shift: target.shift,
+      section: target.section,
+      group: target.group,
+      roll: nextRoll,
+    };
+    const newRegId = makeRegistryId(promoted.academicYear, promoted.department, promoted.className);
+    touchedRegIds.add(newRegId);
+    regMetaMap.set(newRegId, {
+      academicYear: promoted.academicYear,
+      department: promoted.department,
+      className: promoted.className,
+    });
+    return promoted;
+  });
+
+  const nextMetas = [...index.registries];
+  for (const regId of touchedRegIds) {
+    const meta = regMetaMap.get(regId)!;
+    const list = nextAll.filter(
+      (s) => makeRegistryId(s.academicYear, s.department, s.className) === regId
+    );
+    const savedMeta = await saveRegistryDoc(institute.id, uid, meta, list);
+    const pos = nextMetas.findIndex((m) => m.registryId === regId);
+    if (pos >= 0) nextMetas[pos] = savedMeta;
+    else nextMetas.push(savedMeta);
+  }
+
+  const batch: StudentPromotionBatch = {
+    id: `promo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+    mode,
+    fromSummary: Array.from(fromLabels).slice(0, 3).join(', ') || 'Multiple',
+    toSummary: `${target.academicYear} · ${target.className} (${target.section})`,
+    target,
+    items: snapshotItems,
+    reverted: false,
+  };
+
+  const nextBatches = [batch, ...(index.promotionBatches || [])].slice(0, 50);
+  await saveAcademicConfig(institute.id, 'studentIndex', uid, {
+    ...index,
+    registries: nextMetas,
+    promotionBatches: nextBatches,
+  });
+  const nextStats = await syncInstituteStats(institute.id, nextAll, institute.stats);
+  return { allStudents: nextAll, nextStats, batch, batches: nextBatches };
+}
+
+export async function revertPromotionBatch(
+  institute: Institute,
+  uid: string,
+  batchId: string,
+  studentIds?: string[]
+): Promise<{
+  allStudents: StudentRecord[];
+  nextStats: InstituteStats;
+  batches: StudentPromotionBatch[];
+}> {
+  const { students: existingAll, index } = await loadAllStudents(institute.id);
+  const batches = index.promotionBatches || [];
+  const targetBatch = batches.find((b) => b.id === batchId);
+  if (!targetBatch) {
+    throw new Error('Promotion batch not found.');
+  }
+
+  const filterSet = studentIds && studentIds.length > 0 ? new Set(studentIds) : null;
+  const snapMap = new Map<string, StudentPromotionSnapshotItem>();
+  for (const item of targetBatch.items) {
+    if (!filterSet || filterSet.has(item.studentId)) {
+      snapMap.set(item.studentId, item);
+    }
+  }
+
+  const touchedRegIds = new Set<string>();
+  const regMetaMap = new Map<string, { academicYear: string; department: string; className: string }>();
+
+  const nextAll = existingAll.map((s) => {
+    const snap = snapMap.get(s.id);
+    if (!snap) return s;
+
+    const curRegId = makeRegistryId(s.academicYear, s.department, s.className);
+    touchedRegIds.add(curRegId);
+    regMetaMap.set(curRegId, {
+      academicYear: s.academicYear,
+      department: s.department,
+      className: s.className,
+    });
+
+    const restored: StudentRecord = {
+      ...s,
+      academicYear: snap.prevAcademicYear,
+      session: snap.prevSession,
+      department: snap.prevDepartment,
+      className: snap.prevClassName,
+      shift: snap.prevShift,
+      section: snap.prevSection,
+      group: snap.prevGroup,
+      roll: snap.prevRoll,
+    };
+
+    const prevRegId = makeRegistryId(
+      restored.academicYear,
+      restored.department,
+      restored.className
+    );
+    touchedRegIds.add(prevRegId);
+    regMetaMap.set(prevRegId, {
+      academicYear: restored.academicYear,
+      department: restored.department,
+      className: restored.className,
+    });
+    return restored;
+  });
+
+  const nextMetas = [...index.registries];
+  for (const regId of touchedRegIds) {
+    const meta = regMetaMap.get(regId)!;
+    const list = nextAll.filter(
+      (s) => makeRegistryId(s.academicYear, s.department, s.className) === regId
+    );
+    const savedMeta = await saveRegistryDoc(institute.id, uid, meta, list);
+    const pos = nextMetas.findIndex((m) => m.registryId === regId);
+    if (pos >= 0) nextMetas[pos] = savedMeta;
+    else nextMetas.push(savedMeta);
+  }
+
+  const nextBatches = batches.map((b) => (b.id === batchId ? { ...b, reverted: true } : b));
+  await saveAcademicConfig(institute.id, 'studentIndex', uid, {
+    ...index,
+    registries: nextMetas,
+    promotionBatches: nextBatches,
+  });
+  const nextStats = await syncInstituteStats(institute.id, nextAll, institute.stats);
+  return { allStudents: nextAll, nextStats, batches: nextBatches };
+}
+
+export async function loadAttendanceSheetsForRange(
+  instituteId: string,
+  sheetIds: string[]
+): Promise<AttendanceSheetDoc[]> {
+  if (!sheetIds.length) return [];
+  const results = await Promise.all(
+    sheetIds.map((id) => getAttendanceSheet(instituteId, id).catch(() => null))
+  );
+  return results.filter((docItem): docItem is AttendanceSheetDoc => docItem !== null);
 }
 
 export async function getAttendanceSheet(

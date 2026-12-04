@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Calendar,
@@ -32,6 +32,8 @@ interface ExamSetupManagerProps {
   examSetup: ExamSetupPayload;
   onExamSetupUpdated: (nextSetup: ExamSetupPayload, nextStats: InstituteStats) => void;
   onGoMarks: () => void;
+  initialSubTab?: 'terms' | 'grading';
+  defaultExamType?: ExamType;
 }
 
 const EXAM_TYPES: ExamType[] = [
@@ -50,8 +52,10 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
   examSetup,
   onExamSetupUpdated,
   onGoMarks,
+  initialSubTab,
+  defaultExamType,
 }) => {
-  const [subTab, setSubTab] = useState<'terms' | 'grading'>('terms');
+  const [subTab, setSubTab] = useState<'terms' | 'grading'>(initialSubTab || 'terms');
   const [exams, setExams] = useState<ExamTermRecord[]>(examSetup.exams);
   const [gradingScale, setGradingScale] = useState<GradingScale>(examSetup.gradingScale);
   const [gradeRules, setGradeRules] = useState<GradeRuleItem[]>(examSetup.gradeRules);
@@ -62,13 +66,31 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [examType, setExamType] = useState<ExamType>('Half-Yearly');
+  const [examType, setExamType] = useState<ExamType>(defaultExamType || 'Half-Yearly');
   const [academicYear, setAcademicYear] = useState(defaultYear);
   const [department, setDepartment] = useState(defaultDept);
   const [startDate, setStartDate] = useState(`${defaultYear}-06-15`);
   const [endDate, setEndDate] = useState(`${defaultYear}-06-30`);
   const [passMode, setPassMode] = useState<'total' | 'component'>('total');
   const [active, setActive] = useState(true);
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
+
+  useEffect(() => {
+    if (defaultExamType && !editingId) {
+      setExamType(defaultExamType);
+    }
+  }, [defaultExamType, editingId]);
+
+  useEffect(() => {
+    setExams(examSetup.exams);
+    setGradingScale(examSetup.gradingScale);
+    setGradeRules(examSetup.gradeRules);
+  }, [examSetup]);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -77,7 +99,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
   const resetForm = () => {
     setEditingId(null);
     setTitle('');
-    setExamType('Half-Yearly');
+    setExamType(defaultExamType || 'Half-Yearly');
     setAcademicYear(defaultYear);
     setDepartment(defaultDept);
     setStartDate(`${defaultYear}-06-15`);
@@ -98,6 +120,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
     try {
       const normalizedRules = [...nextRules].sort((a, b) => b.minPct - a.minPct);
       const payload: ExamSetupPayload = {
+        ...examSetup,
         gradingScale: nextScale,
         gradeRules: normalizedRules,
         exams: nextExams,

@@ -70,21 +70,32 @@ import type {
   SubjectsPayload,
 } from '../types/portal';
 import { AccountsManager } from './AccountsManager';
+import { AccountsReferenceSuite, type AccountsReferenceScreen } from './AccountsReferenceSuite';
 import { AttendanceManager } from './AttendanceManager';
 import { ExamMarksManager } from './ExamMarksManager';
+import { ExamProcessAndReportsSuite, type ExamProcessReportScreen } from './ExamProcessAndReportsSuite';
 import { ExamReportsManager } from './ExamReportsManager';
+import { ExamSettingsSuite, type ExamSettingScreen } from './ExamSettingsSuite';
 import { ExamSetupManager } from './ExamSetupManager';
 import { FeesManager } from './FeesManager';
+import { FeesReferenceSuite, type FeesReferenceScreen } from './FeesReferenceSuite';
+import { HrAttendanceSuite } from './HrAttendanceSuite';
 import { HrOperationsManager } from './HrOperationsManager';
+import { HrReferenceSuite } from './HrReferenceSuite';
 import { HrStaffManager } from './HrStaffManager';
 import { InstituteDashboard } from './InstituteDashboard';
 import { InstituteHome } from './InstituteHome';
 import { MasterSettings } from './MasterSettings';
+import { OpenPaymentSuite, type OpenPaymentScreen } from './OpenPaymentSuite';
 import { PortalUsersAndRoles } from './PortalUsersAndRoles';
 import { RoutineAndLayoutManager } from './RoutineAndLayoutManager';
 import { SmsAndAdmissionManager } from './SmsAndAdmissionManager';
+import { UtilitiesReferenceSuite, type UtilitiesReferenceMode } from './UtilitiesReferenceSuite';
+import { AdminReferenceSuite, type AdminReferenceMode } from './AdminReferenceSuite';
+import { StudentAttendanceSuite } from './StudentAttendanceSuite';
 import { StudentDirectory } from './StudentDirectory';
 import { StudentEnrollment } from './StudentEnrollment';
+import { StudentInfoSuite } from './StudentInfoSuite';
 
 interface PortalWorkspaceProps {
   institute: Institute;
@@ -122,23 +133,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [readNotifIds, setReadNotifIds] = useState<string[]>([]);
   const headerActionsRef = useRef<HTMLDivElement | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    'grp-master-settings': true,
-    'nav-institute-setup': true,
-    'nav-class-setup': true,
-    'nav-subject-setup': true,
-    'nav-fourth-subject': false,
-    'nav-irregular-subject': false,
-    'grp-students': true,
-    'grp-hr': true,
-    'grp-exams': true,
-    'grp-fees': true,
-    'grp-accounts': true,
-    'grp-routine': true,
-    'grp-layout': true,
-    'grp-messages': true,
-    'grp-admin': true,
-  });
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   const [loadingConfigs, setLoadingConfigs] = useState(true);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -310,7 +305,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
   }, [institute.id, isSuspendedBlocked, isAdminOrSupport]);
 
   useEffect(() => {
-    if (activeScreen === 'portal-users') {
+    if (activeScreen === 'portal-users' || activeScreen.startsWith('um-')) {
       void loadMembers();
     }
   }, [activeScreen, loadMembers]);
@@ -343,8 +338,18 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
     onInstitutePatched({ stats: nextStats });
   };
 
-  const toggleGroup = (id: string) => {
-    setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleGroup = (id: string, siblingIds: string[] = []) => {
+    setExpandedGroups((prev) => {
+      const willOpen = !prev[id];
+      const next = { ...prev };
+      if (willOpen && siblingIds.length > 0) {
+        for (const sibId of siblingIds) {
+          if (sibId !== id) next[sibId] = false;
+        }
+      }
+      next[id] = willOpen;
+      return next;
+    });
   };
 
   const handleSelectNav = (screen: ScreenId, label: string, phase?: string) => {
@@ -365,19 +370,35 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
     ) {
       return true;
     }
-    if (screen === 'portal-users') return isAdminOrSupport;
+    if (screen === 'portal-users' || screen.startsWith('um-')) return isAdminOrSupport;
     if (screen.startsWith('ms-')) return getModulePerm('settings') !== 'none';
     if (screen.startsWith('stu-')) return getModulePerm('students') !== 'none';
     if (screen.startsWith('att-')) return getModulePerm('attendance') !== 'none';
     if (screen === 'hr-payroll') return getModulePerm('payroll') !== 'none';
     if (screen.startsWith('hr-')) return getModulePerm('hr') !== 'none';
-    if (screen.startsWith('exam-')) return getModulePerm('exams') !== 'none';
-    if (screen.startsWith('fee-')) return getModulePerm('fees') !== 'none';
+    if (
+      screen.startsWith('exam-') ||
+      screen.startsWith('ct-') ||
+      screen.startsWith('sem-') ||
+      screen.startsWith('comb-')
+    ) {
+      return getModulePerm('exams') !== 'none';
+    }
+    if (screen.startsWith('fee-') || screen.startsWith('op-')) {
+      return getModulePerm('fees') !== 'none';
+    }
     if (screen.startsWith('acc-')) return getModulePerm('accounts') !== 'none';
-    if (screen === 'routine-manage') {
+    if (screen === 'routine-manage' || screen.startsWith('rt-')) {
       return isAdminOrSupport || getModulePerm('exams') !== 'none' || getModulePerm('settings') !== 'none';
     }
-    if (screen === 'layout-cards' || screen === 'msg-sms' || screen === 'adm-online') {
+    if (
+      screen === 'layout-cards' ||
+      screen.startsWith('ly-') ||
+      screen === 'msg-sms' ||
+      screen.startsWith('msg-') ||
+      screen === 'adm-online' ||
+      screen.startsWith('adm-')
+    ) {
       return isAdminOrSupport || getModulePerm('students') !== 'none';
     }
     return true;
@@ -589,32 +610,265 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
       'Master Settings / General Configuration',
       'মাস্টার সেটিংস / সাধারণ কনফিগারেশন'
     ),
-    'stu-enrollment': tx('Student Management / Enrollment & CSV Import', 'শিক্ষার্থী ব্যবস্থাপনা / নতুন ভর্তি'),
-    'stu-directory': tx('Student Management / Directory & Summary', 'শিক্ষার্থী ব্যবস্থাপনা / তালিকা ও সারসংক্ষেপ'),
-    'stu-promotion': tx('Student Management / Promotion & Pushback', 'শিক্ষার্থী ব্যবস্থাপনা / শ্রেণি উত্তীর্ণ'),
-    'att-take': tx('Student Attendance / Daily & Exam Sheet', 'শিক্ষার্থী হাজিরা / দৈনিক হাজিরা'),
+    'stu-enrollment': tx('Student Info / Registration / Enrollment Form', 'শিক্ষার্থী তথ্য / নিবন্ধন / ভর্তি ফরম'),
+    'stu-excel': tx('Student Info / Registration / Excel Form', 'শিক্ষার্থী তথ্য / নিবন্ধন / এক্সেল ফরম'),
+    'stu-update-basic': tx('Student Info / Update / Basic Info', 'শিক্ষার্থী তথ্য / আপডেট / মৌলিক তথ্য'),
+    'stu-update-academic': tx('Student Info / Update / Academic Info', 'শিক্ষার্থী তথ্য / আপডেট / একাডেমিক তথ্য'),
+    'stu-update-id': tx('Student Info / Update / Student ID', 'শিক্ষার্থী তথ্য / আপডেট / শিক্ষার্থী আইডি'),
+    'stu-update-other': tx('Student Info / Update / Other Info', 'শিক্ষার্থী তথ্য / আপডেট / অন্যান্য তথ্য'),
+    'stu-update-status': tx('Student Info / Update / Status', 'শিক্ষার্থী তথ্য / আপডেট / স্ট্যাটাস'),
+    'stu-promo-merit': tx('Student Info / Promotion / With Merit', 'শিক্ষার্থী তথ্য / শ্রেণি উত্তীর্ণ / মেধাক্রম সহ'),
+    'stu-promo-without': tx('Student Info / Promotion / Without Merit', 'শিক্ষার্থী তথ্য / শ্রেণি উত্তীর্ণ / মেধাক্রম ছাড়া'),
+    'stu-promo-pushback': tx('Student Info / Promotion / Promotion Pushback', 'শিক্ষার্থী তথ্য / শ্রেণি উত্তীর্ণ / প্রমোশন পুশব্যাক'),
+    'stu-rep-total': tx('Student Info / Report / Summary / Total Student', 'শিক্ষার্থী তথ্য / রিপোর্ট / সারসংক্ষেপ / মোট শিক্ষার্থী'),
+    'stu-rep-gender': tx('Student Info / Report / Summary / Gender Info', 'শিক্ষার্থী তথ্য / রিপোর্ট / সারসংক্ষেপ / লিঙ্গভিত্তিক'),
+    'stu-rep-religion': tx('Student Info / Report / Summary / Religion Info', 'শিক্ষার্থী তথ্য / রিপোর্ট / সারসংক্ষেপ / ধর্মভিত্তিক'),
+    'stu-rep-list': tx('Student Info / Report / Details / Student List', 'শিক্ষার্থী তথ্য / রিপোর্ট / বিস্তারিত / শিক্ষার্থীর তালিকা'),
+    'stu-directory': tx('Student Info / Directory & Summary', 'শিক্ষার্থী তথ্য / তালিকা ও সারসংক্ষেপ'),
+    'stu-promotion': tx('Student Info / Promotion / Without Merit', 'শিক্ষার্থী তথ্য / শ্রেণি উত্তীর্ণ'),
+    'att-time-day': tx('Student Attendance / Settings / Attendance Time Setup / Day Wise', 'শিক্ষার্থী হাজিরা / সেটিংস / সময়সূচি / দৈনিক'),
+    'att-id-map': tx('Student Attendance / Settings / ID Mapping', 'শিক্ষার্থী হাজিরা / সেটিংস / আইডি ম্যাপিং'),
+    'att-take': tx('Student Attendance / Take Attendance / Day Wise', 'শিক্ষার্থী হাজিরা / হাজিরা নিন / দৈনিক'),
+    'att-take-exam': tx('Student Attendance / Take Attendance / Exam Attendance', 'শিক্ষার্থী হাজিরা / হাজিরা নিন / পরীক্ষার হাজিরা'),
+    'att-leave-type': tx('Student Attendance / Leave Manage / Leave Type', 'শিক্ষার্থী হাজিরা / ছুটি ব্যবস্থাপনা / ছুটির ধরন'),
+    'att-leave': tx('Student Attendance / Leave Manage / Leave Manage', 'শিক্ষার্থী হাজিরা / ছুটি ব্যবস্থাপনা / ছুটি ব্যবস্থাপনা'),
+    'att-blank-daily': tx('Student Attendance / Report / Blank Sheets / Attendance blank sheet', 'শিক্ষার্থী হাজিরা / রিপোর্ট / খালি শিট / দৈনিক হাজিরা শিট'),
+    'att-blank-exam': tx('Student Attendance / Report / Blank Sheets / Exam attendance blank sheet', 'শিক্ষার্থী হাজিরা / রিপোর্ট / খালি শিট / পরীক্ষার হাজিরা শিট'),
+    'att-rep-student': tx('Student Attendance / Report / Details Info. / Student Wise', 'শিক্ষার্থী হাজিরা / রিপোর্ট / বিস্তারিত / শিক্ষার্থীভিত্তিক'),
+    'att-rep-section': tx('Student Attendance / Report / Details Info. / Section Wise', 'শিক্ষার্থী হাজিরা / রিপোর্ট / বিস্তারিত / শাখাভিত্তিক'),
+    'att-rep-sheet': tx('Student Attendance / Report / Details Info. / Attendance Sheet', 'শিক্ষার্থী হাজিরা / রিপোর্ট / বিস্তারিত / হাজিরা শিট'),
+    'att-rep-leave': tx('Student Attendance / Report / Details Info. / Leave Info.', 'শিক্ষার্থী হাজিরা / রিপোর্ট / বিস্তারিত / ছুটির তথ্য'),
+    'att-device-log': tx('Student Attendance / Report / Device Report / Device Data Log', 'শিক্ষার্থী হাজিরা / রিপোর্ট / ডিভাইস রিপোর্ট / ডিভাইস ডেটা লগ'),
     'att-reports': tx('Student Attendance / Monthly Reports', 'শিক্ষার্থী হাজিরা / মাসিক রিপোর্ট'),
-    'att-leave': tx('Student Attendance / Leave Management', 'শিক্ষার্থী হাজিরা / ছুটি ব্যবস্থাপনা'),
-    'hr-staff': tx('Human Resource / Staff Directory & Enrollment', 'শিক্ষক ও স্টাফ / স্টাফ তালিকা ও নিয়োগ'),
-    'hr-assign': tx('Human Resource / Subject & Class Teacher', 'শিক্ষক ও স্টাফ / শ্রেণি ও বিষয় বণ্টন'),
-    'hr-att': tx('Human Resource / Staff Attendance & Leave', 'শিক্ষক ও স্টাফ / হাজিরা ও ছুটি'),
+    'hr-staff': tx('Human Resource / Registration / Enrollment Form', 'শিক্ষক ও স্টাফ / নিবন্ধন / নিয়োগ ফর্ম'),
+    'hr-enrollment-form': tx('Human Resource / Registration / Enrollment Form', 'শিক্ষক ও স্টাফ / নিবন্ধন / নিয়োগ ফর্ম'),
+    'hr-excel-form': tx('Human Resource / Registration / Excel Form', 'শিক্ষক ও স্টাফ / নিবন্ধন / এক্সেল ফর্ম'),
+    'hr-settings': tx('Human Resource / Settings', 'শিক্ষক ও স্টাফ / সেটিংস'),
+    'hr-profile': tx('Human Resource / Update / HR Profile', 'শিক্ষক ও স্টাফ / আপডেট / HR প্রোফাইল'),
+    'hr-status': tx('Human Resource / Update / Status', 'শিক্ষক ও স্টাফ / আপডেট / স্ট্যাটাস'),
+    'hr-assign': tx('Human Resource / Assign / Class & Subject Teacher', 'শিক্ষক ও স্টাফ / দায়িত্ব বণ্টন / শ্রেণি ও বিষয় শিক্ষক'),
+    'hr-subject-teacher': tx('Human Resource / Assign / Subject Teacher', 'শিক্ষক ও স্টাফ / দায়িত্ব বণ্টন / বিষয় শিক্ষক'),
+    'hr-account-mapping': tx('Human Resource / Assign / Account Mapping', 'শিক্ষক ও স্টাফ / দায়িত্ব বণ্টন / অ্যাকাউন্ট ম্যাপিং'),
+    'hr-class-teacher': tx('Human Resource / Assign / Class Teacher', 'শিক্ষক ও স্টাফ / দায়িত্ব বণ্টন / শ্রেণি শিক্ষক'),
+    'hr-assigned-subjects': tx('Human Resource / Report / Assigned Subjects', 'শিক্ষক ও স্টাফ / রিপোর্ট / নির্ধারিত বিষয়সমূহ'),
+    'hr-teacher-list': tx('Human Resource / Report / Teacher List', 'শিক্ষক ও স্টাফ / রিপোর্ট / শিক্ষক তালিকা'),
     'hr-payroll': tx('Human Resource / Payroll & Payslips', 'শিক্ষক ও স্টাফ / বেতন ও পে-স্লিপ'),
+    'hr-att-type': tx('HR Attendance / Settings / Attendance Type', 'স্টাফ হাজিরা / সেটিংস / হাজিরার ধরন'),
+    'hr-att-time-setup': tx('HR Attendance / Settings / Time Setup', 'স্টাফ হাজিরা / সেটিংস / সময় সেটআপ'),
+    'hr-att-id-mapping': tx('HR Attendance / Settings / ID Mapping', 'স্টাফ হাজিরা / সেটিংস / আইডি ম্যাপিং'),
+    'hr-take-attendance': tx('HR Attendance / Take Attendance', 'স্টাফ হাজিরা / হাজিরা গ্রহণ'),
+    'hr-att': tx('HR Attendance / Take Attendance', 'স্টাফ হাজিরা / হাজিরা গ্রহণ'),
+    'hr-leave-type': tx('HR Attendance / Leave Manage / Leave Type', 'স্টাফ হাজিরা / ছুটি ব্যবস্থাপনা / ছুটির ধরন'),
+    'hr-leave-manage': tx('HR Attendance / Leave Manage / Leave Manage', 'স্টাফ হাজিরা / ছুটি ব্যবস্থাপনা / ছুটি ব্যবস্থাপনা'),
+    'hr-att-record': tx('HR Attendance / Report / Details Info / Attendance record', 'স্টাফ হাজিরা / রিপোর্ট / বিস্তারিত / হাজিরা রেকর্ড'),
+    'hr-leave-info': tx('HR Attendance / Report / Details Info / Leave Info', 'স্টাফ হাজিরা / রিপোর্ট / বিস্তারিত / ছুটির তথ্য'),
+    'hr-device-log': tx('HR Attendance / Report / Device Report / Device Data Log', 'স্টাফ হাজিরা / রিপোর্ট / ডিভাইস রিপোর্ট / ডিভাইস ডাটা লগ'),
     'exam-setup': tx('Exam & Result / Class Test, Semester & Grading Scale', 'পরীক্ষা ও ফলাফল / পরীক্ষা ও গ্রেডিং সেটআপ'),
     'exam-marks': tx('Exam & Result / Mark Input & Processing', 'পরীক্ষা ও ফলাফল / নম্বর ইনপুট ও প্রসেস'),
     'exam-reports': tx('Exam & Result / Marksheet & Tabulation', 'পরীক্ষা ও ফলাফল / মার্কশিট ও টেবুলেশন'),
+    // Class Test
+    'ct-create': tx('Class Test / Setting / Create', 'ক্লাস টেস্ট / সেটিং / তৈরি'),
+    'ct-assign': tx('Class Test / Setting / Assign', 'ক্লাস টেস্ট / সেটিং / অ্যাসাইন'),
+    'ct-mark-section': tx('Class Test / Mark Entry / Section Wise', 'ক্লাস টেস্ট / নম্বর এন্ট্রি / শাখা ভিত্তিক'),
+    'ct-list-section': tx('Class Test / Report / Mark List / Section Wise', 'ক্লাস টেস্ট / রিপোর্ট / নম্বর তালিকা / শাখা ভিত্তিক'),
+    'ct-tabulation': tx('Class Test / Report / Tabulation Sheet', 'ক্লাস টেস্ট / রিপোর্ট / টেবুলেশন শীট'),
+    'ct-marksheet-section': tx('Class Test / Report / Mark Sheet / Section Wise', 'ক্লাস টেস্ট / রিপোর্ট / মার্কশিট / শাখা ভিত্তিক'),
+    // Semester Exam
+    'sem-exam-create': tx('Semester Exam / Exam Setting / Exam Startup / Exam Create', 'সেমিস্টার পরীক্ষা / সেটিং / স্টার্টআপ / পরীক্ষা তৈরি'),
+    'sem-exam-assign': tx('Semester Exam / Exam Setting / Exam Startup / Exam Assign', 'সেমিস্টার পরীক্ষা / সেটিং / স্টার্টআপ / পরীক্ষা অ্যাসাইন'),
+    'sem-exam-code': tx('Semester Exam / Exam Setting / Exam Startup / Exam Code', 'সেমিস্টার পরীক্ষা / সেটিং / স্টার্টআপ / পরীক্ষা কোড'),
+    'sem-exam-grade': tx('Semester Exam / Exam Setting / Exam Startup / Exam Grade', 'সেমিস্টার পরীক্ষা / সেটিং / স্টার্টআপ / পরীক্ষা গ্রেড'),
+    'sem-ct-mapping': tx('Semester Exam / Exam Setting / Exam Startup / Class Test Mapping', 'সেমিস্টার পরীক্ষা / সেটিং / স্টার্টআপ / ক্লাস টেস্ট ম্যাপিং'),
+    'sem-exam-configure': tx('Semester Exam / Exam Setting / Exam Configure', 'সেমিস্টার পরীক্ষা / সেটিং / পরীক্ষা কনফিগার'),
+    'sem-mark-configure': tx('Semester Exam / Exam Setting / Mark Configure', 'সেমিস্টার পরীক্ষা / সেটিং / নম্বর কনফিগার'),
+    'sem-add-attendance': tx('Semester Exam / Exam Setting / Additional Assessment / Attendance', 'সেমিস্টার পরীক্ষা / সেটিং / অতিরিক্ত মূল্যায়ন / হাজিরা'),
+    'sem-add-cocurricular': tx('Semester Exam / Exam Setting / Additional Assessment / Co-Curricular', 'সেমিস্টার পরীক্ষা / সেটিং / অতিরিক্ত মূল্যায়ন / সহ-শিক্ষা কার্যক্রম'),
+    'sem-exam-date': tx('Semester Exam / Exam Setting / Exam Date Configure', 'সেমিস্টার পরীক্ষা / সেটিং / পরীক্ষার তারিখ কনফিগার'),
+    'sem-manual-att': tx('Semester Exam / Exam Setting / Manual Attendance Count', 'সেমিস্টার পরীক্ষা / সেটিং / ম্যানুয়াল হাজিরা গণনা'),
+    'sem-grace-mark': tx('Semester Exam / Exam Setting / Grace Mark Config', 'সেমিস্টার পরীক্ষা / সেটিং / গ্রেস মার্ক কনফিগ'),
+    'sem-mark-input': tx('Semester Exam / Mark Input', 'সেমিস্টার পরীক্ষা / নম্বর ইনপুট'),
+    'sem-mark-process': tx('Semester Exam / Process / Mark Process', 'সেমিস্টার পরীক্ষা / প্রসেস / নম্বর প্রসেস'),
+    'sem-result-process': tx('Semester Exam / Process / Result Process', 'সেমিস্টার পরীক্ষা / প্রসেস / ফলাফল প্রসেস'),
+    'sem-merit-process': tx('Semester Exam / Process / Merit Process', 'সেমিস্টার পরীক্ষা / প্রসেস / মেধাক্রম প্রসেস'),
+    'sem-rep-blank-markinput': tx('Semester Exam / Reports / Blank Sheet / Mark Input', 'সেমিস্টার পরীক্ষা / রিপোর্ট / ফাঁকা শীট / নম্বর ইনপুট'),
+    'sem-rep-unassigned': tx('Semester Exam / Reports / Summary / Unassigned Marks', 'সেমিস্টার পরীক্ষা / রিপোর্ট / সারসংক্ষেপ / অসম্পূর্ণ নম্বর'),
+    'sem-rep-passfail': tx('Semester Exam / Reports / Summary / Pass/Fail Info', 'সেমিস্টার পরীক্ষা / রিপোর্ট / সারসংক্ষেপ / পাস/ফেল তথ্য'),
+    'sem-rep-grading': tx('Semester Exam / Reports / Summary / Grading Info', 'সেমিস্টার পরীক্ষা / রিপোর্ট / সারসংক্ষেপ / গ্রেডিং তথ্য'),
+    'sem-rep-merit-list': tx('Semester Exam / Reports / Details / Merit List', 'সেমিস্টার পরীক্ষা / রিপোর্ট / বিস্তারিত / মেধা তালিকা'),
+    'sem-rep-result-info': tx('Semester Exam / Reports / Details / Result Info', 'সেমিস্টার পরীক্ষা / রিপোর্ট / বিস্তারিত / ফলাফল তথ্য'),
+    'sem-rep-fail-list': tx('Semester Exam / Reports / Details / Fail List', 'সেমিস্টার পরীক্ষা / রিপোর্ট / বিস্তারিত / অকৃতকার্য তালিকা'),
+    'sem-rep-tabulation': tx('Semester Exam / Reports / Exam Layout / Tabulation Sheet', 'সেমিস্টার পরীক্ষা / রিপোর্ট / লেআউট / টেবুলেশন শীট'),
+    'sem-rep-marksheet': tx('Semester Exam / Reports / Exam Layout / Mark Sheet', 'সেমিস্টার পরীক্ষা / রিপোর্ট / লেআউট / মার্কশিট'),
+    // Combined Result
+    'comb-create': tx('Combined Result / Setting / Create Name', 'সমন্বিত ফলাফল / সেটিং / নাম তৈরি'),
+    'comb-assign': tx('Combined Result / Setting / Assign Exam', 'সমন্বিত ফলাফল / সেটিং / পরীক্ষা অ্যাসাইন'),
+    'comb-config': tx('Combined Result / Setting / Configuration', 'সমন্বিত ফলাফল / সেটিং / কনফিগারেশন'),
+    'comb-result-process': tx('Combined Result / Process / Result Process', 'সমন্বিত ফলাফল / প্রসেস / ফলাফল প্রসেস'),
+    'comb-merit-process': tx('Combined Result / Process / Merit Process', 'সমন্বিত ফলাফল / প্রসেস / মেধাক্রম প্রসেস'),
+    'comb-rep-merit-list': tx('Combined Result / Report / Details / Merit List', 'সমন্বিত ফলাফল / রিপোর্ট / বিস্তারিত / মেধা তালিকা'),
+    'comb-rep-fail-list': tx('Combined Result / Report / Details / Fail List', 'সমন্বিত ফলাফল / রিপোর্ট / বিস্তারিত / অকৃতকার্য তালিকা'),
+    'comb-rep-tabulation': tx('Combined Result / Report / Exam Layout / Tabulation Sheet', 'সমন্বিত ফলাফল / রিপোর্ট / লেআউট / টেবুলেশন শীট'),
+    'comb-rep-marksheet': tx('Combined Result / Report / Exam Layout / Mark Sheet', 'সমন্বিত ফলাফল / রিপোর্ট / লেআউট / মার্কশিট'),
     'fee-setup': tx('Fees Management / Fee Mapping & Student Waivers', 'ফি ব্যবস্থাপনা / ফি ম্যাপিং ও ছাড়'),
     'fee-collect': tx('Fees Management / Quick Collection & Receipts', 'ফি ব্যবস্থাপনা / দ্রুত ফি আদায় ও রসিদ'),
+    'fee-startup': tx('Fees Management / Settings / Fee Startup', 'ফি ব্যবস্থাপনা / সেটিংস / ফি স্টার্টআপ'),
+    'fee-mapping': tx('Fees Management / Settings / Fee Mapping', 'ফি ব্যবস্থাপনা / সেটিংস / ফি ম্যাপিং'),
+    'fee-amount-setup': tx('Fees Management / Settings / Amount Setup', 'ফি ব্যবস্থাপনা / সেটিংস / টাকার পরিমাণ সেটআপ'),
+    'fee-date-setup': tx('Fees Management / Settings / Date Setup', 'ফি ব্যবস্থাপনা / সেটিংস / তারিখ ও জরিমানা সেটআপ'),
+    'fee-remove-head': tx('Fees Management / Settings / Fee Remove / Fee Head', 'ফি ব্যবস্থাপনা / সেটিংস / ফি বাদ / ফি হেড'),
+    'fee-remove-subhead': tx('Fees Management / Settings / Fee Remove / Fee SubHead', 'ফি ব্যবস্থাপনা / সেটিংস / ফি বাদ / ফি সাব-হেড'),
+    'fee-waiver': tx('Fees Management / Waiver / Fee Waiver', 'ফি ব্যবস্থাপনা / ছাড় / ফি ছাড়'),
+    'fee-quick-collect': tx('Fees Management / Fee Collection / Quick Collection', 'ফি ব্যবস্থাপনা / ফি আদায় / দ্রুত আদায়'),
+    'fee-rep-ratio': tx('Fees Management / Report / Summary / Payment Ratio', 'ফি ব্যবস্থাপনা / রিপোর্ট / সারসংক্ষেপ / পেমেন্ট অনুপাত'),
+    'fee-rep-headwise': tx('Fees Management / Report / Summary / Head Wise Report', 'ফি ব্যবস্থাপনা / রিপোর্ট / সারসংক্ষেপ / হেড ভিত্তিক রিপোর্ট'),
+    'fee-rep-portfolio': tx('Fees Management / Report / Details / Fees Portfolio', 'ফি ব্যবস্থাপনা / রিপোর্ট / বিস্তারিত / ফি পোর্টফোলিও'),
+    'fee-rep-paid': tx('Fees Management / Report / Details / Paid Info', 'ফি ব্যবস্থাপনা / রিপোর্ট / বিস্তারিত / পরিশোধিত তথ্য'),
+    'fee-rep-unpaid': tx('Fees Management / Report / Details / Unpaid Info', 'ফি ব্যবস্থাপনা / রিপোর্ট / বিস্তারিত / বকেয়া তথ্য'),
+    'fee-rep-waiver': tx('Fees Management / Report / Details / Waiver Info', 'ফি ব্যবস্থাপনা / রিপোর্ট / বিস্তারিত / ছাড় তথ্য'),
+    'fee-rep-remove': tx('Fees Management / Report / Details / Fee Remove Info', 'ফি ব্যবস্থাপনা / রিপোর্ট / বিস্তারিত / বাদকৃত ফি তথ্য'),
+    'fee-rep-online': tx('Fees Management / Report / Online Payment / Details', 'ফি ব্যবস্থাপনা / রিপোর্ট / অনলাইন পেমেন্ট / বিস্তারিত'),
+    'fee-delete-collection': tx('Fees Management / Delete / Fee Collection', 'ফি ব্যবস্থাপনা / মুছে ফেলুন / ফি কালেকশন বাতিল'),
+    'op-link-manage': tx('Open Payment / Settings / Link Manage', 'ওপেন পেমেন্ট / সেটিংস / লিংক ব্যবস্থাপনা'),
+    'op-fee-config': tx('Open Payment / Settings / Fee Configure', 'ওপেন পেমেন্ট / সেটিংস / ফি কনফিগার'),
+    'op-rep-transaction': tx('Open Payment / Report / Transaction', 'ওপেন পেমেন্ট / রিপোর্ট / লেনদেন'),
     'acc-voucher': tx('General Accounts / Vouchers & Fund Transfers', 'সাধারণ হিসাব / ভাউচার ও ফান্ড ট্রান্সফার'),
     'acc-reports': tx('General Accounts / Balance Sheet & Cash Flow', 'সাধারণ হিসাব / ব্যালেন্স শীট ও ক্যাশ ফ্লো'),
+    'acc-v-payment': tx('General Accounts / Voucher Entry / Payment', 'সাধারণ হিসাব / ভাউচার এন্ট্রি / পেমেন্ট'),
+    'acc-v-receipt': tx('General Accounts / Voucher Entry / Receipt', 'সাধারণ হিসাব / ভাউচার এন্ট্রি / রিসিপ্ট'),
+    'acc-v-contra': tx('General Accounts / Voucher Entry / Contra', 'সাধারণ হিসাব / ভাউচার এন্ট্রি / কন্ট্রা'),
+    'acc-v-journal': tx('General Accounts / Voucher Entry / Journal', 'সাধারণ হিসাব / ভাউচার এন্ট্রি / জার্নাল'),
+    'acc-v-transfer': tx('General Accounts / Voucher Entry / Fund Transfer', 'সাধারণ হিসাব / ভাউচার এন্ট্রি / ফান্ড ট্রান্সফার'),
+    'acc-v-delete': tx('General Accounts / Voucher Entry / Voucher Delete', 'সাধারণ হিসাব / ভাউচার এন্ট্রি / ভাউচার বাতিল'),
+    'acc-rep-balance': tx('General Accounts / Core Reports / Balance Sheet', 'সাধারণ হিসাব / মূল রিপোর্ট / ব্যালেন্স শীট'),
+    'acc-rep-trial': tx('General Accounts / Core Reports / Trial Balance', 'সাধারণ হিসাব / মূল রিপোর্ট / ট্রায়াল ব্যালেন্স'),
+    'acc-rep-income': tx('General Accounts / Core Reports / Income Statement', 'সাধারণ হিসাব / মূল রিপোর্ট / আয়-ব্যয় বিবরণী'),
+    'acc-rep-book': tx('General Accounts / Core Reports / Account Book', 'সাধারণ হিসাব / মূল রিপোর্ট / অ্যাকাউন্ট বুক'),
+    'acc-rep-cashflow': tx('General Accounts / Core Reports / Cash Flow Statement', 'সাধারণ হিসাব / মূল রিপোর্ট / ক্যাশ ফ্লো স্টেটমেন্ট'),
+    'acc-tx-voucher': tx('General Accounts / Transaction Reports / Voucher Wise', 'সাধারণ হিসাব / লেনদেন রিপোর্ট / ভাউচার ভিত্তিক'),
+    'acc-tx-user': tx('General Accounts / Transaction Reports / User Wise', 'সাধারণ হিসাব / লেনদেন রিপোর্ট / ইউজার ভিত্তিক'),
+    'acc-tx-transfer': tx('General Accounts / Transaction Reports / Fund Transfer', 'সাধারণ হিসাব / লেনদেন রিপোর্ট / ফান্ড ট্রান্সফার'),
     'routine-manage': tx('Routine Management / Class & Exam Routine', 'রুটিন ব্যবস্থাপনা / ক্লাস ও পরীক্ষার রুটিন'),
+    'rt-create-class': tx('Routine / Create Routine / Class Routine', 'রুটিন / রুটিন তৈরি / ক্লাস রুটিন'),
+    'rt-create-exam': tx('Routine / Create Routine / Exam Routine', 'রুটিন / রুটিন তৈরি / পরীক্ষার রুটিন'),
+    'rt-rep-student': tx('Routine / Report / Student Routine', 'রুটিন / রিপোর্ট / শিক্ষার্থী রুটিন'),
+    'rt-rep-hr': tx('Routine / Report / HR Routine', 'রুটিন / রিপোর্ট / শিক্ষক রুটিন'),
+    'rt-rep-exam': tx('Routine / Report / Exam Routine', 'রুটিন / রিপোর্ট / পরীক্ষার রুটিন'),
     'layout-cards': tx('Layout & Certificate / ID Card, Admit & TC', 'কার্ড ও সনদপত্র / আইডি কার্ড, প্রবেশপত্র ও টিসি'),
+    'ly-template-config': tx('Layout & Certificate / Template Config', 'কার্ড ও সনদপত্র / টেমপ্লেট কনফিগার'),
+    'ly-student-id': tx('Layout & Certificate / Student ID Card', 'কার্ড ও সনদপত্র / শিক্ষার্থী আইডি কার্ড'),
+    'ly-hr-id': tx('Layout & Certificate / HR ID Card', 'কার্ড ও সনদপত্র / শিক্ষক ও স্টাফ আইডি কার্ড'),
+    'ly-admit-card': tx('Layout & Certificate / Admit Card', 'কার্ড ও সনদপত্র / প্রবেশপত্র'),
+    'ly-seat-card': tx('Layout & Certificate / Seat Card', 'কার্ড ও সনদপত্র / সিট প্ল্যান কার্ড'),
+    'ly-tc': tx('Layout & Certificate / Transfer Certificate', 'কার্ড ও সনদপত্র / ছাড়পত্র (TC)'),
+    'ly-testimonial': tx('Layout & Certificate / Testimonial', 'কার্ড ও সনদপত্র / প্রশংসাপত্র'),
     'msg-sms': tx('Message & Notification / Send SMS & Templates', 'মেসেজ ও নোটিফিকেশন / এসএমএস ও টেমপ্লেট'),
+    'msg-tpl-general': tx('Message / Create / General Template', 'মেসেজ / তৈরি / সাধারণ টেমপ্লেট'),
+    'msg-tpl-custom': tx('Message / Create / Custom Template', 'মেসেজ / তৈরি / কাস্টম টেমপ্লেট'),
+    'msg-phonebook': tx('Message / Create / Phone Book', 'মেসেজ / তৈরি / ফোন বুক'),
+    'msg-purchase-sms': tx('Message / Create / Purchase SMS', 'মেসেজ / তৈরি / এসএমএস ক্রয়'),
+    'msg-send-notification': tx('Message / Send SMS / Notification Wise', 'মেসেজ / এসএমএস পাঠান / নোটিফিকেশন ভিত্তিক'),
+    'msg-send-person': tx('Message / Send SMS / Person Wise', 'মেসেজ / এসএমএস পাঠান / ব্যক্তি ভিত্তিক'),
+    'msg-rep-sent': tx('Message / Report / Send SMS', 'মেসেজ / রিপোর্ট / প্রেরিত এসএমএস'),
+    'msg-rep-purchase': tx('Message / Report / Purchase SMS', 'মেসেজ / রিপোর্ট / এসএমএস ক্রয়'),
     'adm-online': tx('Administration / Online Admission', 'প্রশাসন / অনলাইন ভর্তি'),
+    'adm-link-manage': tx('Online Admission / Setting / Link Manage', 'অনলাইন ভর্তি / সেটিংস / লিংক ব্যবস্থাপনা'),
+    'adm-subject-mapping': tx('Online Admission / Setting / Subject Mapping', 'অনলাইন ভর্তি / সেটিংস / বিষয় ম্যাপিং'),
+    'adm-fee-config': tx('Online Admission / Setting / Fee Config', 'অনলাইন ভর্তি / সেটিংস / ফি কনফিগার'),
+    'adm-config': tx('Online Admission / Setting / Admission Config', 'অনলাইন ভর্তি / সেটিংস / ভর্তি কনফিগার'),
+    'adm-admit-student': tx('Online Admission / Process / Admit Student', 'অনলাইন ভর্তি / প্রসেস / শিক্ষার্থী ভর্তি'),
+    'adm-exam-marks': tx('Online Admission / Process / Admission Exam Marks', 'অনলাইন ভর্তি / প্রসেস / ভর্তি পরীক্ষার নম্বর'),
+    'adm-rep-fund': tx('Online Admission / Report / Fund Wise Report', 'অনলাইন ভর্তি / রিপোর্ট / ফান্ড ভিত্তিক রিপোর্ট'),
+    'adm-rep-applicant-info': tx('Online Admission / Report / Applicant Info', 'অনলাইন ভর্তি / রিপোর্ট / আবেদনকারীর তথ্য'),
+    'adm-rep-register': tx('Online Admission / Report / Admission Register', 'অনলাইন ভর্তি / রিপোর্ট / ভর্তি রেজিস্টার'),
+    'adm-rep-collection': tx('Online Admission / Report / Collection Info', 'অনলাইন ভর্তি / রিপোর্ট / আদায় তথ্য'),
+    'adm-rep-subject': tx('Online Admission / Report / Subject Details', 'অনলাইন ভর্তি / রিপোর্ট / বিষয় বিস্তারিত'),
     'portal-users': tx('Administration / Portal Users & Role Permissions', 'প্রশাসন / পোর্টাল ইউজার ও অনুমতি'),
+    'um-create-role': tx('User Management / Role & Permission / Create Role', 'ইউজার ব্যবস্থাপনা / রোল ও অনুমতি / রোল তৈরি'),
+    'um-create-user': tx('User Management / Role & Permission / Create User', 'ইউজার ব্যবস্থাপনা / রোল ও অনুমতি / ইউজার তৈরি'),
+    'um-auto-enroll': tx('User Management / Auto Enroll', 'ইউজার ব্যবস্থাপনা / অটো এনরোল'),
     'view-profile': tx('View Profile', 'ব্যবহারকারী প্রোফাইল'),
-    'help-subscription': tx('Subscription & Billing Info', 'সাবস্ক্রিপশন ও বিলিং তথ্য'),
+    'help-support': tx('Help Mate / Support Portal', 'হেল্প মেট / সাপোর্ট পোর্টাল'),
+    'help-subscription': tx('Help Mate / Subscription Info', 'হেল্প মেট / সাবস্ক্রিপশন তথ্য'),
+    'help-billing': tx('Help Mate / Billing Info', 'হেল্প মেট / বিলিং তথ্য'),
+    'help-token': tx('Help Mate / Token Submit', 'হেল্প মেট / টোকেন সাবমিট'),
     'coming-soon': comingSoonLabel.label || tx('Upcoming Module', 'আসন্ন মডিউল'),
   };
+
+  const activeNavTrail = useMemo(() => {
+    const ancestorIds = new Set<string>();
+    const allTrailIds = new Set<string>();
+    let parentChain: string[] = [];
+    let currentTitle = '';
+
+    const searchNodes = (
+      nodes: SidebarNavItem[],
+      ancestors: string[],
+      labels: string[]
+    ): boolean => {
+      for (const node of nodes) {
+        const nodeLabel = tx(node.label, SIDEBAR_ITEM_BN[node.id] || node.label);
+        if (node.children && node.children.length > 0) {
+          if (searchNodes(node.children, [...ancestors, node.id], [...labels, nodeLabel])) {
+            return true;
+          }
+        } else {
+          const matchesComingSoon =
+            node.screen === 'coming-soon' && comingSoonLabel.label === node.label;
+          if (node.screen === activeScreen && (node.screen !== 'coming-soon' || matchesComingSoon)) {
+            for (const aid of ancestors) ancestorIds.add(aid);
+            for (const aid of ancestors) allTrailIds.add(aid);
+            allTrailIds.add(node.id);
+            parentChain = labels;
+            currentTitle = nodeLabel;
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    for (const section of SIDEBAR_SECTIONS) {
+      for (const grp of section.groups) {
+        const grpLabel = tx(grp.label, SIDEBAR_GROUP_BN[grp.id] || grp.label);
+        if (searchNodes(grp.children, [grp.id], [grpLabel])) {
+          return { ancestorIds, allTrailIds, parentChain, currentTitle };
+        }
+      }
+    }
+
+    const fallbackFull = screenTitleMap[activeScreen] || '';
+    const parts = fallbackFull.split(' / ').map((s) => s.trim()).filter(Boolean);
+    currentTitle = parts.length > 0 ? parts[parts.length - 1] : fallbackFull;
+    parentChain = parts.length > 1 ? parts.slice(0, -1) : [];
+
+    return { ancestorIds, allTrailIds, parentChain, currentTitle };
+  }, [activeScreen, comingSoonLabel.label, screenTitleMap, tx]);
+
+  const activeAncestorKey = useMemo(
+    () => Array.from(activeNavTrail.ancestorIds).join('|'),
+    [activeNavTrail.ancestorIds]
+  );
+
+  useEffect(() => {
+    if (!activeAncestorKey) return;
+    const ids = activeAncestorKey.split('|').filter(Boolean);
+    setExpandedGroups((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const id of ids) {
+        if (!next[id]) {
+          next[id] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [activeAncestorKey]);
+
+  const allTopLevelGroupIds = useMemo(
+    () => SIDEBAR_SECTIONS.flatMap((sec) => sec.groups.map((g) => g.id)),
+    []
+  );
 
   const normalizedQuery = menuSearch.trim().toLowerCase();
   const showHomeNav = !normalizedQuery || 'home profile calendar হোম প্রোফাইল ক্যালেন্ডার'.includes(normalizedQuery);
@@ -745,9 +999,14 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                 return matchesGroup || matchesDeepNode(ch);
               });
               if (visibleChildren.length === 0) return null;
-              const isOpen = normalizedQuery ? true : !!expandedGroups[grp.id];
+              const isGroupOpen = normalizedQuery ? true : !!expandedGroups[grp.id];
+              const isGroupOnTrail = activeNavTrail.allTrailIds.has(grp.id);
               const GroupIcon = getSidebarGroupIcon(grp.id);
-              const renderSidebarNode = (item: SidebarNavItem): React.ReactNode => {
+              const renderSidebarNode = (
+                item: SidebarNavItem,
+                siblingFolderIds: string[],
+                depth: number
+              ): React.ReactNode => {
                 const itemLabel = tx(item.label, SIDEBAR_ITEM_BN[item.id] || item.label);
                 const ItemIcon = getSidebarItemIcon(item.id);
                 if (item.children && item.children.length > 0) {
@@ -766,29 +1025,51 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                   });
                   if (subItems.length === 0) return null;
                   const isSubOpen = normalizedQuery ? true : !!expandedGroups[item.id];
+                  const isNodeOnTrail = activeNavTrail.allTrailIds.has(item.id);
+                  const nestedSiblingIds = subItems
+                    .filter((s) => s.children && s.children.length > 0)
+                    .map((s) => s.id);
                   return (
                     <div key={item.id} className="space-y-0.5">
                       <button
                         type="button"
-                        onClick={() => toggleGroup(item.id)}
-                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 rounded-md transition-colors text-left"
+                        onClick={() => toggleGroup(item.id, siblingFolderIds)}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors text-left ${
+                          isNodeOnTrail
+                            ? 'bg-blue-50 text-[#1e40af] font-semibold'
+                            : isSubOpen
+                            ? 'bg-slate-200/60 text-slate-900 font-semibold'
+                            : 'text-slate-700 font-medium hover:text-slate-900 hover:bg-slate-100/80'
+                        }`}
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           <ItemIcon
-                            className="w-3.5 h-3.5 text-slate-500 shrink-0"
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isNodeOnTrail ? 'text-[#2563eb]' : 'text-slate-500'
+                            }`}
                             strokeWidth={1.75}
                           />
                           <span className="truncate">{itemLabel}</span>
                         </span>
                         {isSubOpen ? (
-                          <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isNodeOnTrail ? 'text-[#2563eb]' : 'text-slate-400'
+                            }`}
+                          />
                         ) : (
-                          <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         )}
                       </button>
                       {isSubOpen && (
-                        <div className="pl-3 space-y-0.5 border-l border-slate-200 ml-2.5">
-                          {subItems.map((sub) => renderSidebarNode(sub))}
+                        <div
+                          className={`pl-2.5 py-0.5 space-y-0.5 border-l-2 ml-3 ${
+                            isNodeOnTrail ? 'border-[#2563eb]' : 'border-slate-200'
+                          }`}
+                        >
+                          {subItems.map((sub) =>
+                            renderSidebarNode(sub, nestedSiblingIds, depth + 1)
+                          )}
                         </div>
                       )}
                     </div>
@@ -806,16 +1087,27 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                     className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors text-left ${
                       isActive
                         ? 'bg-[#2563eb] text-white font-semibold shadow-xs'
+                        : depth > 0
+                        ? 'text-slate-600 hover:text-slate-900 hover:bg-white/90'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
-                      <ItemIcon
-                        className={`w-3.5 h-3.5 shrink-0 ${
-                          isActive ? 'text-white' : 'text-slate-500'
-                        }`}
-                        strokeWidth={1.75}
-                      />
+                      {depth > 0 ? (
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            isActive ? 'bg-white' : 'bg-slate-400'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <ItemIcon
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isActive ? 'text-white' : 'text-slate-500'
+                          }`}
+                          strokeWidth={1.75}
+                        />
+                      )}
                       <span className="truncate">{itemLabel}</span>
                     </span>
                     {item.phaseLabel && (
@@ -831,29 +1123,54 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                 );
               };
 
+              const level2FolderIds = visibleChildren
+                .filter((ch) => ch.children && ch.children.length > 0)
+                .map((ch) => ch.id);
+
               return (
-                <div key={grp.id}>
+                <div
+                  key={grp.id}
+                  className={
+                    isGroupOpen || isGroupOnTrail
+                      ? 'bg-slate-50/90 border border-slate-200/90 rounded-xl p-1 transition-colors'
+                      : ''
+                  }
+                >
                   <button
                     type="button"
-                    onClick={() => toggleGroup(grp.id)}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100/80 rounded-lg transition-colors text-left"
+                    onClick={() => toggleGroup(grp.id, allTopLevelGroupIds)}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs rounded-lg transition-colors text-left ${
+                      isGroupOnTrail
+                        ? 'bg-blue-50 text-[#1e40af] font-bold'
+                        : isGroupOpen
+                        ? 'text-slate-900 font-bold hover:bg-slate-100/80'
+                        : 'text-slate-800 font-semibold hover:bg-slate-100/80'
+                    }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <GroupIcon
-                        className="w-4 h-4 text-[#2563eb] shrink-0"
-                        strokeWidth={1.75}
+                        className={`w-4 h-4 shrink-0 ${
+                          isGroupOnTrail || isGroupOpen ? 'text-[#2563eb]' : 'text-slate-500'
+                        }`}
+                        strokeWidth={1.85}
                       />
                       <span className="truncate">{tx(grp.label, groupLabelBn)}</span>
                     </span>
-                    {isOpen ? (
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    {isGroupOpen ? (
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          isGroupOnTrail ? 'text-[#2563eb]' : 'text-slate-500'
+                        }`}
+                      />
                     ) : (
                       <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     )}
                   </button>
-                  {isOpen && (
-                    <div className="mt-0.5 pl-3 space-y-0.5">
-                      {visibleChildren.map((item) => renderSidebarNode(item))}
+                  {isGroupOpen && (
+                    <div className="mt-1 pl-2 space-y-0.5 border-l-2 border-slate-200 ml-3">
+                      {visibleChildren.map((item) =>
+                        renderSidebarNode(item, level2FolderIds, 0)
+                      )}
                     </div>
                   )}
                 </div>
@@ -1090,6 +1407,48 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          {activeScreen !== 'home' && (
+            <div className="print:hidden mb-4 pb-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                  <button
+                    type="button"
+                    onClick={() => setActiveScreen('home')}
+                    className="inline-flex items-center gap-1 hover:text-[#1d4ed8] transition-colors font-medium"
+                  >
+                    <Home className="w-3.5 h-3.5" />
+                    <span>{tx('Home', 'হোম')}</span>
+                  </button>
+                  {activeNavTrail.parentChain.map((part, idx) => (
+                    <React.Fragment key={`${part}-${idx}`}>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <button
+                        type="button"
+                        onClick={() => setSidebarOpen(true)}
+                        className="hover:text-[#1d4ed8] transition-colors lg:cursor-default lg:hover:text-slate-500"
+                      >
+                        {part}
+                      </button>
+                    </React.Fragment>
+                  ))}
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="font-semibold text-[#1d4ed8]">{activeNavTrail.currentTitle}</span>
+                </nav>
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 mt-1">
+                  {activeNavTrail.currentTitle}
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveScreen('home')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-[#1d4ed8] bg-white border border-slate-200 hover:border-blue-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span>{tx('Back to Home', 'হোমে ফিরুন')}</span>
+              </button>
+            </div>
+          )}
+
           {configError && (
             <div className="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
               {configError}
@@ -1130,6 +1489,11 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               subjectsConfig={subjectsConfig}
               calendarConfig={calendarConfig}
               todayAttendance={todayAttendance}
+              students={students}
+              staff={staff}
+              examSetup={examSetup}
+              feeConfig={feeConfig}
+              smsConfig={smsConfig}
               onNavigate={setActiveScreen}
             />
           ) : (activeScreen === 'ms-class-mapping' ||
@@ -1163,18 +1527,18 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               onInstituteUpdated={onInstitutePatched}
               onNavigate={setActiveScreen}
             />
-          ) : activeScreen === 'stu-enrollment' && masterConfig ? (
+          ) : (activeScreen === 'stu-enrollment' || activeScreen === 'stu-excel') && masterConfig ? (
             <StudentEnrollment
               institute={institute}
               currentUid={currentUid}
               masterConfig={masterConfig}
               existingStudentsCount={students.length}
+              initialTab={activeScreen === 'stu-excel' ? 'csv' : 'manual'}
               onEnrolled={handleStudentsUpdated}
             />
-          ) : (activeScreen === 'stu-directory' || activeScreen === 'stu-promotion') &&
-            masterConfig ? (
+          ) : activeScreen === 'stu-directory' && masterConfig ? (
             <StudentDirectory
-              mode={activeScreen}
+              mode="stu-directory"
               institute={institute}
               currentUid={currentUid}
               masterConfig={masterConfig}
@@ -1182,12 +1546,46 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               onStudentsUpdated={handleStudentsUpdated}
               onGoEnroll={() => setActiveScreen('stu-enrollment')}
             />
+          ) : (activeScreen === 'stu-update-basic' ||
+              activeScreen === 'stu-update-academic' ||
+              activeScreen === 'stu-update-id' ||
+              activeScreen === 'stu-update-other' ||
+              activeScreen === 'stu-update-status' ||
+              activeScreen === 'stu-promo-merit' ||
+              activeScreen === 'stu-promo-without' ||
+              activeScreen === 'stu-promo-pushback' ||
+              activeScreen === 'stu-promotion' ||
+              activeScreen === 'stu-rep-total' ||
+              activeScreen === 'stu-rep-gender' ||
+              activeScreen === 'stu-rep-religion' ||
+              activeScreen === 'stu-rep-list') &&
+            masterConfig ? (
+            <StudentInfoSuite
+              mode={activeScreen === 'stu-promotion' ? 'stu-promo-without' : activeScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('students') === 'edit'}
+              masterConfig={masterConfig}
+              students={students}
+              onStudentsUpdated={handleStudentsUpdated}
+              onGoEnroll={() => setActiveScreen('stu-enrollment')}
+            />
           ) : (activeScreen === 'att-take' ||
+              activeScreen === 'att-take-exam' ||
               activeScreen === 'att-reports' ||
+              activeScreen === 'att-leave-type' ||
               activeScreen === 'att-leave') &&
             masterConfig ? (
             <AttendanceManager
-              mode={activeScreen}
+              mode={
+                activeScreen === 'att-take-exam'
+                  ? 'att-take'
+                  : activeScreen === 'att-leave-type'
+                  ? 'att-leave'
+                  : activeScreen
+              }
+              initialAttMode={activeScreen === 'att-take-exam' ? 'exam' : 'daily'}
+              initialLeaveTab={activeScreen === 'att-leave-type' ? 'types' : 'applications'}
               institute={institute}
               currentUid={currentUid}
               masterConfig={masterConfig}
@@ -1195,11 +1593,40 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               onAttendanceSaved={handleAttendanceSaved}
               onGoEnroll={() => setActiveScreen('stu-enrollment')}
             />
-          ) : (activeScreen === 'hr-staff' || activeScreen === 'hr-assign') &&
+          ) : (activeScreen === 'att-time-day' ||
+              activeScreen === 'att-id-map' ||
+              activeScreen === 'att-blank-daily' ||
+              activeScreen === 'att-blank-exam' ||
+              activeScreen === 'att-rep-student' ||
+              activeScreen === 'att-rep-section' ||
+              activeScreen === 'att-rep-sheet' ||
+              activeScreen === 'att-rep-leave' ||
+              activeScreen === 'att-device-log') &&
+            masterConfig ? (
+            <StudentAttendanceSuite
+              mode={activeScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('attendance') === 'edit'}
+              masterConfig={masterConfig}
+              students={students}
+              onStudentsUpdated={handleStudentsUpdated}
+              onAttendanceSaved={handleAttendanceSaved}
+            />
+          ) : (activeScreen === 'hr-staff' ||
+              activeScreen === 'hr-enrollment-form' ||
+              activeScreen === 'hr-assign' ||
+              activeScreen === 'hr-subject-teacher' ||
+              activeScreen === 'hr-class-teacher') &&
             masterConfig &&
             subjectsConfig ? (
             <HrStaffManager
-              mode={activeScreen}
+              mode={
+                activeScreen === 'hr-staff' || activeScreen === 'hr-enrollment-form'
+                  ? 'hr-staff'
+                  : 'hr-assign'
+              }
+              initialAssignTab={activeScreen === 'hr-subject-teacher' ? 'subject' : 'class'}
               institute={institute}
               currentUid={currentUid}
               canEdit={getModulePerm('hr') === 'edit'}
@@ -1212,9 +1639,40 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               onInstituteUpdated={onInstitutePatched}
               onAssignmentsUpdated={setHrAssignments}
             />
-          ) : (activeScreen === 'hr-att' || activeScreen === 'hr-payroll') && masterConfig ? (
-            <HrOperationsManager
+          ) : (activeScreen === 'hr-settings' ||
+              activeScreen === 'hr-excel-form' ||
+              activeScreen === 'hr-profile' ||
+              activeScreen === 'hr-status' ||
+              activeScreen === 'hr-account-mapping' ||
+              activeScreen === 'hr-assigned-subjects' ||
+              activeScreen === 'hr-teacher-list') &&
+            masterConfig ? (
+            <HrReferenceSuite
               mode={activeScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('hr') === 'edit'}
+              masterConfig={masterConfig}
+              staff={staff}
+              assignments={hrAssignments}
+              onStaffUpdated={handleStaffUpdated}
+              onGoEnroll={() => setActiveScreen('hr-enrollment-form')}
+            />
+          ) : (activeScreen === 'hr-att' ||
+              activeScreen === 'hr-take-attendance' ||
+              activeScreen === 'hr-leave-type' ||
+              activeScreen === 'hr-leave-manage' ||
+              activeScreen === 'hr-payroll') &&
+            masterConfig ? (
+            <HrOperationsManager
+              mode={activeScreen === 'hr-payroll' ? 'hr-payroll' : 'hr-att'}
+              initialAttSubTab={
+                activeScreen === 'hr-leave-type'
+                  ? 'leave-types'
+                  : activeScreen === 'hr-leave-manage'
+                  ? 'leave-apps'
+                  : 'daily'
+              }
               institute={institute}
               currentUid={currentUid}
               canEdit={
@@ -1224,9 +1682,30 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               }
               masterConfig={masterConfig}
               staff={staff}
-              onGoStaffDirectory={() => setActiveScreen('hr-staff')}
+              onGoStaffDirectory={() => setActiveScreen('hr-enrollment-form')}
             />
-          ) : activeScreen === 'exam-setup' && masterConfig && examSetup ? (
+          ) : (activeScreen === 'hr-att-type' ||
+              activeScreen === 'hr-att-time-setup' ||
+              activeScreen === 'hr-att-id-mapping' ||
+              activeScreen === 'hr-att-record' ||
+              activeScreen === 'hr-leave-info' ||
+              activeScreen === 'hr-device-log') &&
+            masterConfig ? (
+            <HrAttendanceSuite
+              mode={activeScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('hr') === 'edit'}
+              masterConfig={masterConfig}
+              staff={staff}
+              onStaffUpdated={handleStaffUpdated}
+            />
+          ) : (activeScreen === 'exam-setup' ||
+              activeScreen === 'ct-create' ||
+              activeScreen === 'sem-exam-create' ||
+              activeScreen === 'sem-exam-grade') &&
+            masterConfig &&
+            examSetup ? (
             <ExamSetupManager
               institute={institute}
               currentUid={currentUid}
@@ -1234,9 +1713,18 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               masterConfig={masterConfig}
               examSetup={examSetup}
               onExamSetupUpdated={handleExamSetupUpdated}
-              onGoMarks={() => setActiveScreen('exam-marks')}
+              onGoMarks={() =>
+                setActiveScreen(activeScreen === 'ct-create' ? 'ct-mark-section' : 'sem-mark-input')
+              }
+              initialSubTab={activeScreen === 'sem-exam-grade' ? 'grading' : 'terms'}
+              defaultExamType={activeScreen === 'ct-create' ? 'Class Test' : 'Half-Yearly'}
             />
-          ) : activeScreen === 'exam-marks' && masterConfig && subjectsConfig && examSetup ? (
+          ) : (activeScreen === 'exam-marks' ||
+              activeScreen === 'ct-mark-section' ||
+              activeScreen === 'sem-mark-input') &&
+            masterConfig &&
+            subjectsConfig &&
+            examSetup ? (
             <ExamMarksManager
               institute={institute}
               currentUid={currentUid}
@@ -1246,11 +1734,32 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               subjectsConfig={subjectsConfig}
               examSetup={examSetup}
               students={students}
-              onGoSetup={() => setActiveScreen('exam-setup')}
-              onGoReports={() => setActiveScreen('exam-reports')}
+              onGoSetup={() =>
+                setActiveScreen(
+                  activeScreen === 'ct-mark-section' ? 'ct-create' : 'sem-exam-create'
+                )
+              }
+              onGoReports={() =>
+                setActiveScreen(
+                  activeScreen === 'ct-mark-section' ? 'ct-tabulation' : 'sem-rep-tabulation'
+                )
+              }
               onGoEnroll={() => setActiveScreen('stu-enrollment')}
+              examTypeFilter={
+                activeScreen === 'ct-mark-section'
+                  ? 'Class Test'
+                  : activeScreen === 'sem-mark-input'
+                    ? 'semester'
+                    : 'all'
+              }
             />
-          ) : activeScreen === 'exam-reports' && masterConfig && examSetup ? (
+          ) : (activeScreen === 'exam-reports' ||
+              activeScreen === 'ct-tabulation' ||
+              activeScreen === 'ct-marksheet-section' ||
+              activeScreen === 'sem-rep-tabulation' ||
+              activeScreen === 'sem-rep-marksheet') &&
+            masterConfig &&
+            examSetup ? (
             <ExamReportsManager
               institute={institute}
               currentUid={currentUid}
@@ -1258,13 +1767,107 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               masterConfig={masterConfig}
               mappingsConfig={mappingsConfig}
               examSetup={examSetup}
-              onGoMarks={() => setActiveScreen('exam-marks')}
+              onGoMarks={() =>
+                setActiveScreen(
+                  activeScreen.startsWith('ct-') ? 'ct-mark-section' : 'sem-mark-input'
+                )
+              }
+              examTypeFilter={
+                activeScreen.startsWith('ct-')
+                  ? 'Class Test'
+                  : activeScreen.startsWith('sem-')
+                    ? 'semester'
+                    : 'all'
+              }
+              defaultFocus={
+                activeScreen === 'ct-marksheet-section' || activeScreen === 'sem-rep-marksheet'
+                  ? 'marksheet'
+                  : 'tabulation'
+              }
             />
-          ) : (activeScreen === 'fee-setup' || activeScreen === 'fee-collect') &&
+          ) : (activeScreen === 'ct-assign' ||
+              activeScreen === 'sem-exam-assign' ||
+              activeScreen === 'sem-exam-code' ||
+              activeScreen === 'sem-ct-mapping' ||
+              activeScreen === 'sem-exam-configure' ||
+              activeScreen === 'sem-mark-configure' ||
+              activeScreen === 'sem-add-attendance' ||
+              activeScreen === 'sem-add-cocurricular' ||
+              activeScreen === 'sem-exam-date' ||
+              activeScreen === 'sem-manual-att' ||
+              activeScreen === 'sem-grace-mark') &&
+            masterConfig &&
+            subjectsConfig &&
+            examSetup ? (
+            <ExamSettingsSuite
+              screen={activeScreen as ExamSettingScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('exams') === 'edit'}
+              masterConfig={masterConfig}
+              mappingsConfig={mappingsConfig}
+              subjectsConfig={subjectsConfig}
+              examSetup={examSetup}
+              students={students}
+              onExamSetupUpdated={handleExamSetupUpdated}
+            />
+          ) : (activeScreen === 'ct-list-section' ||
+              activeScreen === 'sem-mark-process' ||
+              activeScreen === 'sem-result-process' ||
+              activeScreen === 'sem-merit-process' ||
+              activeScreen === 'sem-rep-blank-markinput' ||
+              activeScreen === 'sem-rep-unassigned' ||
+              activeScreen === 'sem-rep-passfail' ||
+              activeScreen === 'sem-rep-grading' ||
+              activeScreen === 'sem-rep-merit-list' ||
+              activeScreen === 'sem-rep-result-info' ||
+              activeScreen === 'sem-rep-fail-list' ||
+              activeScreen === 'comb-create' ||
+              activeScreen === 'comb-assign' ||
+              activeScreen === 'comb-config' ||
+              activeScreen === 'comb-result-process' ||
+              activeScreen === 'comb-merit-process' ||
+              activeScreen === 'comb-rep-merit-list' ||
+              activeScreen === 'comb-rep-fail-list' ||
+              activeScreen === 'comb-rep-tabulation' ||
+              activeScreen === 'comb-rep-marksheet') &&
+            masterConfig &&
+            subjectsConfig &&
+            examSetup ? (
+            <ExamProcessAndReportsSuite
+              screen={activeScreen as ExamProcessReportScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('exams') === 'edit'}
+              masterConfig={masterConfig}
+              mappingsConfig={mappingsConfig}
+              subjectsConfig={subjectsConfig}
+              examSetup={examSetup}
+              students={students}
+              onExamSetupUpdated={handleExamSetupUpdated}
+              onGoMarks={() =>
+                setActiveScreen(
+                  activeScreen === 'ct-list-section' ? 'ct-mark-section' : 'sem-mark-input'
+                )
+              }
+            />
+          ) : (activeScreen === 'fee-setup' ||
+              activeScreen === 'fee-collect' ||
+              activeScreen === 'fee-startup' ||
+              activeScreen === 'fee-mapping' ||
+              activeScreen === 'fee-waiver' ||
+              activeScreen === 'fee-quick-collect' ||
+              activeScreen === 'fee-delete-collection') &&
             masterConfig &&
             feeConfig ? (
             <FeesManager
-              mode={activeScreen}
+              mode={
+                activeScreen === 'fee-collect' ||
+                activeScreen === 'fee-quick-collect' ||
+                activeScreen === 'fee-delete-collection'
+                  ? 'fee-collect'
+                  : 'fee-setup'
+              }
               institute={institute}
               currentUid={currentUid}
               canEdit={getModulePerm('fees') === 'edit'}
@@ -1274,36 +1877,153 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               students={students}
               onFeeConfigUpdated={handleFeeConfigUpdated}
               onInstituteStatsUpdated={(nextStats) => onInstitutePatched({ stats: nextStats })}
-              onGoCollect={() => setActiveScreen('fee-collect')}
-              onGoSetup={() => setActiveScreen('fee-setup')}
+              onGoCollect={() => setActiveScreen('fee-quick-collect')}
+              onGoSetup={() => setActiveScreen('fee-mapping')}
               onGoEnroll={() => setActiveScreen('stu-enrollment')}
+              initialSetupTab={
+                activeScreen === 'fee-startup'
+                  ? 'heads'
+                  : activeScreen === 'fee-waiver'
+                    ? 'waivers'
+                    : 'mappings'
+              }
+              initialCollectTab={
+                activeScreen === 'fee-delete-collection' ? 'receipts' : 'roster'
+              }
             />
-          ) : (activeScreen === 'acc-voucher' || activeScreen === 'acc-reports') &&
+          ) : (activeScreen === 'fee-amount-setup' ||
+              activeScreen === 'fee-date-setup' ||
+              activeScreen === 'fee-remove-head' ||
+              activeScreen === 'fee-remove-subhead' ||
+              activeScreen === 'fee-rep-ratio' ||
+              activeScreen === 'fee-rep-headwise' ||
+              activeScreen === 'fee-rep-portfolio' ||
+              activeScreen === 'fee-rep-paid' ||
+              activeScreen === 'fee-rep-unpaid' ||
+              activeScreen === 'fee-rep-waiver' ||
+              activeScreen === 'fee-rep-remove' ||
+              activeScreen === 'fee-rep-online') &&
+            masterConfig &&
+            feeConfig ? (
+            <FeesReferenceSuite
+              screen={activeScreen as FeesReferenceScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('fees') === 'edit'}
+              masterConfig={masterConfig}
+              mappingsConfig={mappingsConfig}
+              feeConfig={feeConfig}
+              students={students}
+              onFeeConfigUpdated={handleFeeConfigUpdated}
+            />
+          ) : (activeScreen === 'op-link-manage' ||
+              activeScreen === 'op-fee-config' ||
+              activeScreen === 'op-rep-transaction') &&
+            feeConfig ? (
+            <OpenPaymentSuite
+              screen={activeScreen as OpenPaymentScreen}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={getModulePerm('fees') === 'edit'}
+              feeConfig={feeConfig}
+              onFeeConfigUpdated={handleFeeConfigUpdated}
+            />
+          ) : (activeScreen === 'acc-voucher' ||
+              activeScreen === 'acc-reports' ||
+              activeScreen === 'acc-v-payment' ||
+              activeScreen === 'acc-v-receipt' ||
+              activeScreen === 'acc-v-transfer' ||
+              activeScreen === 'acc-rep-balance' ||
+              activeScreen === 'acc-rep-income' ||
+              activeScreen === 'acc-rep-cashflow') &&
             masterConfig &&
             accountsSetup ? (
             <AccountsManager
-              mode={activeScreen}
+              mode={
+                activeScreen === 'acc-reports' ||
+                activeScreen === 'acc-rep-balance' ||
+                activeScreen === 'acc-rep-income' ||
+                activeScreen === 'acc-rep-cashflow'
+                  ? 'acc-reports'
+                  : 'acc-voucher'
+              }
               institute={institute}
               currentUid={currentUid}
               canEdit={getModulePerm('accounts') === 'edit'}
               masterConfig={masterConfig}
               accountsSetup={accountsSetup}
               onAccountsSetupUpdated={setAccountsSetup}
-              onGoReports={() => setActiveScreen('acc-reports')}
-              onGoVouchers={() => setActiveScreen('acc-voucher')}
+              onGoReports={() => setActiveScreen('acc-rep-balance')}
+              onGoVouchers={() => setActiveScreen('acc-v-payment')}
+              initialVoucherType={
+                activeScreen === 'acc-v-payment'
+                  ? 'Expense'
+                  : activeScreen === 'acc-v-transfer'
+                    ? 'Fund Transfer'
+                    : activeScreen === 'acc-v-receipt'
+                      ? 'Income'
+                      : undefined
+              }
             />
-          ) : (activeScreen === 'routine-manage' || activeScreen === 'layout-cards') &&
+          ) : (activeScreen === 'acc-v-contra' ||
+              activeScreen === 'acc-v-journal' ||
+              activeScreen === 'acc-v-delete' ||
+              activeScreen === 'acc-rep-trial' ||
+              activeScreen === 'acc-rep-book' ||
+              activeScreen === 'acc-tx-voucher' ||
+              activeScreen === 'acc-tx-user' ||
+              activeScreen === 'acc-tx-transfer') &&
+            masterConfig &&
+            accountsSetup ? (
+            <AccountsReferenceSuite
+              screen={activeScreen as AccountsReferenceScreen}
+              institute={institute}
+              currentUid={currentUid}
+              currentUserLabel={currentDisplayName || currentEmail}
+              canEdit={getModulePerm('accounts') === 'edit'}
+              masterConfig={masterConfig}
+              accountsSetup={accountsSetup}
+              members={members}
+            />
+          ) : (activeScreen === 'routine-manage' ||
+              activeScreen === 'rt-create-class' ||
+              activeScreen === 'rt-create-exam' ||
+              activeScreen === 'layout-cards' ||
+              activeScreen === 'ly-template-config' ||
+              activeScreen === 'ly-student-id' ||
+              activeScreen === 'ly-admit-card' ||
+              activeScreen === 'ly-tc' ||
+              activeScreen === 'ly-testimonial') &&
             masterConfig &&
             subjectsConfig &&
             examSetup &&
             routineConfig &&
             layoutConfig ? (
             <RoutineAndLayoutManager
-              mode={activeScreen}
+              mode={
+                activeScreen === 'routine-manage' ||
+                activeScreen === 'rt-create-class' ||
+                activeScreen === 'rt-create-exam'
+                  ? 'routine-manage'
+                  : 'layout-cards'
+              }
+              initialRoutineTab={activeScreen === 'rt-create-exam' ? 'exam' : 'class'}
+              initialLayoutTab={
+                activeScreen === 'ly-template-config'
+                  ? 'settings'
+                  : activeScreen === 'ly-admit-card'
+                    ? 'admit'
+                    : activeScreen === 'ly-tc' || activeScreen === 'ly-testimonial'
+                      ? 'certificate'
+                      : 'id-card'
+              }
+              initialCertType={activeScreen === 'ly-testimonial' ? 'testimonial' : 'tc'}
               institute={institute}
               currentUid={currentUid}
               canEdit={
-                activeScreen === 'routine-manage'
+                activeScreen === 'routine-manage' ||
+                activeScreen === 'rt-create-class' ||
+                activeScreen === 'rt-create-exam'
                   ? isAdminOrSupport ||
                     getModulePerm('exams') === 'edit' ||
                     getModulePerm('settings') === 'edit'
@@ -1320,12 +2040,28 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               onLayoutUpdated={setLayoutConfig}
               onGoEnroll={() => setActiveScreen('stu-enrollment')}
             />
-          ) : (activeScreen === 'msg-sms' || activeScreen === 'adm-online') &&
+          ) : (activeScreen === 'msg-sms' ||
+              activeScreen === 'msg-send-notification' ||
+              activeScreen === 'msg-send-person' ||
+              activeScreen === 'adm-online' ||
+              activeScreen === 'adm-config' ||
+              activeScreen === 'adm-admit-student') &&
             masterConfig &&
             smsConfig &&
             admissionConfig ? (
             <SmsAndAdmissionManager
-              mode={activeScreen}
+              mode={
+                activeScreen === 'adm-online' ||
+                activeScreen === 'adm-config' ||
+                activeScreen === 'adm-admit-student'
+                  ? 'adm-online'
+                  : 'msg-sms'
+              }
+              initialSmsTab="compose"
+              initialAudienceType={
+                activeScreen === 'msg-send-person' ? 'manual' : 'all-students'
+              }
+              initialAdmTab={activeScreen === 'adm-config' ? 'settings' : 'queue'}
               institute={institute}
               currentUid={currentUid}
               canEdit={isAdminOrSupport || getModulePerm('students') === 'edit'}
@@ -1344,8 +2080,42 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               onAdmissionConfigUpdated={setAdmissionConfig}
               onStudentsEnrolled={handleStudentsUpdated}
             />
-          ) : activeScreen === 'portal-users' ? (
+          ) : (activeScreen === 'rt-rep-student' ||
+              activeScreen === 'rt-rep-hr' ||
+              activeScreen === 'rt-rep-exam' ||
+              activeScreen === 'ly-hr-id' ||
+              activeScreen === 'ly-seat-card' ||
+              activeScreen === 'msg-tpl-general' ||
+              activeScreen === 'msg-tpl-custom' ||
+              activeScreen === 'msg-phonebook' ||
+              activeScreen === 'msg-purchase-sms' ||
+              activeScreen === 'msg-rep-sent' ||
+              activeScreen === 'msg-rep-purchase') &&
+            masterConfig &&
+            examSetup &&
+            routineConfig &&
+            layoutConfig &&
+            smsConfig ? (
+            <UtilitiesReferenceSuite
+              mode={activeScreen as UtilitiesReferenceMode}
+              institute={institute}
+              currentUid={currentUid}
+              canEdit={isAdminOrSupport || getModulePerm('students') === 'edit'}
+              masterConfig={masterConfig}
+              examSetup={examSetup}
+              students={students}
+              staff={staff}
+              routineConfig={routineConfig}
+              layoutConfig={layoutConfig}
+              smsConfig={smsConfig}
+              onSmsConfigUpdated={setSmsConfig}
+              onNavigate={(target) => setActiveScreen(target)}
+            />
+          ) : activeScreen === 'portal-users' ||
+            activeScreen === 'um-create-role' ||
+            activeScreen === 'um-create-user' ? (
             <PortalUsersAndRoles
+              initialTab={activeScreen === 'um-create-role' ? 'matrix' : 'users'}
               institute={institute}
               currentUid={currentUid}
               canManageUsers={isAdminOrSupport}
@@ -1354,6 +2124,38 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               rolePermissions={rolePermissions}
               onMembersReload={loadMembers}
               onPermissionsUpdated={setRolePermissions}
+            />
+          ) : (activeScreen === 'um-auto-enroll' ||
+              activeScreen === 'adm-link-manage' ||
+              activeScreen === 'adm-subject-mapping' ||
+              activeScreen === 'adm-fee-config' ||
+              activeScreen === 'adm-exam-marks' ||
+              activeScreen === 'adm-rep-fund' ||
+              activeScreen === 'adm-rep-applicant-info' ||
+              activeScreen === 'adm-rep-register' ||
+              activeScreen === 'adm-rep-collection' ||
+              activeScreen === 'adm-rep-subject' ||
+              activeScreen === 'help-support' ||
+              activeScreen === 'help-billing' ||
+              activeScreen === 'help-token') &&
+            masterConfig &&
+            subjectsConfig &&
+            admissionConfig ? (
+            <AdminReferenceSuite
+              mode={activeScreen as AdminReferenceMode}
+              institute={institute}
+              currentUid={currentUid}
+              currentUserLabel={resolvedDisplayName}
+              canManageUsers={isAdminOrSupport}
+              canEditAdmission={isAdminOrSupport || getModulePerm('students') === 'edit'}
+              masterConfig={masterConfig}
+              subjectsConfig={subjectsConfig}
+              staff={staff}
+              students={students}
+              members={members}
+              admissionConfig={admissionConfig}
+              onAdmissionConfigUpdated={setAdmissionConfig}
+              onNavigate={(target) => setActiveScreen(target)}
             />
           ) : activeScreen === 'view-profile' ? (
             <div className="bg-white border border-slate-200 rounded-xl p-6 max-w-2xl space-y-5">

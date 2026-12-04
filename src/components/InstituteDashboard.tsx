@@ -1,32 +1,38 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
-  Banknote,
+  Bell,
   Calendar,
-  ClipboardCheck,
+  ChevronDown,
+  ChevronUp,
   CreditCard,
-  FileCheck2,
-  FilePlus2,
-  FileSpreadsheet,
   GraduationCap,
-  Landmark,
-  Layers,
-  Mail,
-  Send,
-  Sliders,
-  UserCheck,
-  UserPlus,
+  Settings,
   Users,
+  UsersRound,
   Wallet,
 } from 'lucide-react';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import { useLanguage } from '../lib/i18n';
+import { loadAllFeeLedgers } from '../services/financeService';
+import { getStaffAttendanceSheet } from '../services/hrService';
+import { getSmsLogs } from '../services/utilitiesService';
 import type {
   AcademicMasterPayload,
   AttendanceDailyTotal,
   CalendarPayload,
   ClassMappingsPayload,
+  ExamMarkSheetDoc,
+  ExamSetupPayload,
+  FeeConfigPayload,
+  FeeLedgerDoc,
   Institute,
   ScreenId,
+  SmsConfigPayload,
+  StaffAttendanceDoc,
+  StaffMemberRecord,
+  StudentRecord,
   SubjectsPayload,
 } from '../types/portal';
 
@@ -37,8 +43,92 @@ interface InstituteDashboardProps {
   subjectsConfig: SubjectsPayload | null;
   calendarConfig: CalendarPayload | null;
   todayAttendance?: AttendanceDailyTotal | null;
+  students?: StudentRecord[];
+  staff?: StaffMemberRecord[];
+  examSetup?: ExamSetupPayload | null;
+  feeConfig?: FeeConfigPayload | null;
+  smsConfig?: SmsConfigPayload | null;
   onNavigate: (screen: ScreenId) => void;
 }
+
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_LABELS_BN = ['জানু', 'ফেব', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলা', 'আগ', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
+
+function formatCompactTk(val: number): string {
+  const abs = Math.abs(val);
+  if (abs >= 10000000) return `৳${(val / 10000000).toFixed(1)}Cr`;
+  if (abs >= 100000) return `৳${(val / 100000).toFixed(1)}L`;
+  if (abs >= 1000) return `৳${(val / 1000).toFixed(1)}K`;
+  return `৳${Math.round(val).toLocaleString()}`;
+}
+
+interface DonutSlice {
+  label: string;
+  value: number;
+  color: string;
+}
+
+const SvgDonutChart: React.FC<{
+  slices: DonutSlice[];
+  centerTop: string;
+  centerBottom: string;
+  size?: number;
+  strokeWidth?: number;
+}> = ({ slices, centerTop, centerBottom, size = 148, strokeWidth = 18 }) => {
+  const total = slices.reduce((s, d) => s + Math.max(0, d.value), 0);
+  const r = (size - strokeWidth) / 2;
+  const cx = size / 2;
+  const cy = size / 2;
+  const circumference = 2 * Math.PI * r;
+
+  let cumulative = 0;
+  return (
+    <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke="#e2e8f0"
+          strokeWidth={strokeWidth}
+        />
+        {total > 0 &&
+          slices.map((slice, idx) => {
+            const val = Math.max(0, slice.value);
+            if (val === 0) return null;
+            const frac = val / total;
+            const dash = frac * circumference;
+            const offset = -cumulative * circumference;
+            cumulative += frac;
+            return (
+              <circle
+                key={`${slice.label}-${idx}`}
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill="none"
+                stroke={slice.color}
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${dash} ${circumference}`}
+                strokeDashoffset={offset}
+                strokeLinecap="butt"
+                className="transition-all duration-500"
+              />
+            );
+          })}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
+        <span className="text-xl font-extrabold text-slate-900 tabular-nums leading-tight">
+          {centerTop}
+        </span>
+        <span className="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">
+          {centerBottom}
+        </span>
+      </div>
+    </div>
+  );
+};
 
 export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
   institute,
@@ -47,548 +137,1151 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
   subjectsConfig,
   calendarConfig,
   todayAttendance,
+  students = [],
+  staff = [],
+  examSetup,
+  feeConfig,
+  smsConfig,
   onNavigate,
 }) => {
-  const { tx } = useLanguage();
+  const { lang, tx } = useLanguage();
+  const bn = lang === 'bn';
+  const defaultYear = masterConfig?.activeYear || masterConfig?.academicYears[0] || String(new Date().getFullYear());
+  const [selectedYear, setSelectedYear] = useState(defaultYear);
+
+  const todayIso = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, []);
+  const currentMonthKey = todayIso.slice(0, 7);
+
+  // Live Firestore snapshots for Staff Attendance, Fee Ledgers, Exam MarkSheets, SMS Logs
+  const [staffAttDoc, setStaffAttDoc] = useState<StaffAttendanceDoc | null>(null);
+  const [feeLedgers, setFeeLedgers] = useState<FeeLedgerDoc[]>([]);
+  const [smsSentCount, setSmsSentCount] = useState(0);
+  const [selectedExamId, setSelectedExamId] = useState(examSetup?.exams[0]?.id || '');
+  const [markSheets, setMarkSheets] = useState<ExamMarkSheetDoc[]>([]);
+
+  // Expandable module accordions (matching reference)
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    students: true,
+    hr: true,
+    exams: false,
+    fees: false,
+    messages: false,
+    settings: false,
+  });
+
+  const toggleSection = (key: string) =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  useEffect(() => {
+    setSelectedYear(defaultYear);
+  }, [defaultYear]);
+
+  useEffect(() => {
+    const yearExams = (examSetup?.exams || []).filter(
+      (e) => !selectedYear || e.academicYear === selectedYear
+    );
+    if (yearExams.length > 0 && !yearExams.some((e) => e.id === selectedExamId)) {
+      setSelectedExamId(yearExams[0].id);
+    } else if (yearExams.length === 0 && (examSetup?.exams || []).length > 0 && !selectedExamId) {
+      setSelectedExamId(examSetup!.exams[0].id);
+    }
+  }, [examSetup, selectedYear, selectedExamId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.allSettled([
+      getStaffAttendanceSheet(institute.id, todayIso),
+      loadAllFeeLedgers(institute.id),
+      getSmsLogs(institute.id, selectedYear),
+    ]).then(([stRes, feeRes, smsRes]) => {
+      if (cancelled) return;
+      if (stRes.status === 'fulfilled') setStaffAttDoc(stRes.value);
+      if (feeRes.status === 'fulfilled') setFeeLedgers(feeRes.value);
+      if (smsRes.status === 'fulfilled') {
+        setSmsSentCount((smsRes.value.logs || []).reduce((s, l) => s + l.recipientCount, 0));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [institute.id, todayIso, selectedYear]);
+
+  useEffect(() => {
+    if (!selectedExamId) {
+      setMarkSheets([]);
+      return;
+    }
+    let cancelled = false;
+    const q = query(
+      collection(db, 'institutes', institute.id, 'examMarkSheets'),
+      where('examId', '==', selectedExamId)
+    );
+    getDocs(q)
+      .then((snap) => {
+        if (!cancelled) {
+          setMarkSheets(snap.docs.map((d) => d.data() as ExamMarkSheetDoc));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMarkSheets([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [institute.id, selectedExamId]);
+
+  // ==================== COMPUTED ANALYTICS ====================
   const stats = institute.stats;
-  const totalMappings = mappingsConfig?.rows.length || 0;
+  const yearStudents = useMemo(() => {
+    if (students.length === 0) return [];
+    const exact = students.filter((s) => s.academicYear === selectedYear);
+    return exact.length > 0 ? exact : students;
+  }, [students, selectedYear]);
+
+  const totalStudentsCount = yearStudents.length > 0 ? yearStudents.length : stats.totalStudents;
+  const activeStudentsCount =
+    yearStudents.length > 0
+      ? yearStudents.filter((s) => s.status === 'active').length
+      : stats.activeStudents;
+  const newStudentsThisMonth = useMemo(
+    () => yearStudents.filter((s) => (s.admissionDate || '').startsWith(currentMonthKey)).length,
+    [yearStudents, currentMonthKey]
+  );
+
+  const maleCount =
+    yearStudents.length > 0
+      ? yearStudents.filter((s) => s.gender === 'Male').length
+      : stats.maleStudents;
+  const femaleCount =
+    yearStudents.length > 0
+      ? yearStudents.filter((s) => s.gender === 'Female').length
+      : stats.femaleStudents;
+  const otherGenderCount = Math.max(0, totalStudentsCount - maleCount - femaleCount);
+
+  const activeStaffList = useMemo(() => staff.filter((s) => s.status === 'active'), [staff]);
+  const totalStaffCount = staff.length > 0 ? activeStaffList.length : stats.totalStaff;
+  const newStaffThisMonth = useMemo(
+    () => staff.filter((s) => (s.joiningDate || '').startsWith(currentMonthKey)).length,
+    [staff, currentMonthKey]
+  );
+
+  // Student Attendance Today
+  const stuPresent = (todayAttendance?.present || 0) + (todayAttendance?.late || 0);
+  const stuAbsent = todayAttendance?.absent || 0;
+  const stuMarked = todayAttendance?.totalMarked || 0;
+  const stuNotMarked = Math.max(0, activeStudentsCount - stuMarked);
+  const stuAttPct =
+    activeStudentsCount > 0 && stuMarked > 0
+      ? Math.round((stuPresent / activeStudentsCount) * 100)
+      : 0;
+
+  // Staff Attendance Today
+  const stSummary = staffAttDoc?.summary;
+  const staffPresent = (stSummary?.present || 0) + (stSummary?.late || 0);
+  const staffAbsent = stSummary?.absent || 0;
+  const staffLeave = stSummary?.leave || 0;
+  const staffMarked = staffPresent + staffAbsent + staffLeave;
+  const staffAttPct =
+    totalStaffCount > 0 && staffMarked > 0
+      ? Math.round((staffPresent / totalStaffCount) * 100)
+      : 0;
+
+  // Fee Analytics (Monthly Collected vs Due + Paid/Partial/Unpaid Student Status)
+  const yearLedgers = useMemo(
+    () => feeLedgers.filter((l) => l.academicYear === selectedYear),
+    [feeLedgers, selectedYear]
+  );
+
+  const expectedMonthlyPerStudent = useMemo(() => {
+    const map = new Map<string, number>();
+    const heads = new Map((feeConfig?.feeHeads || []).map((h) => [h.id, h]));
+    (feeConfig?.feeMappings || []).forEach((m) => {
+      if (!m.active) return;
+      const head = heads.get(m.feeHeadId);
+      if (head && head.frequency === 'Monthly') {
+        map.set(m.className, (map.get(m.className) || 0) + m.amount);
+      }
+    });
+    return map;
+  }, [feeConfig]);
+
+  const monthlyExpectedTotal = useMemo(() => {
+    if (yearStudents.length === 0) return 0;
+    return yearStudents
+      .filter((s) => s.status === 'active')
+      .reduce((sum, s) => sum + (expectedMonthlyPerStudent.get(s.className) || 0), 0);
+  }, [yearStudents, expectedMonthlyPerStudent]);
+
+  const monthlyFeeSeries = useMemo(() => {
+    const collectedByMonth = new Array(12).fill(0);
+    yearLedgers.forEach((ledger) => {
+      Object.entries(ledger.monthTotals || {}).forEach(([mk, amt]) => {
+        if (mk.startsWith(`${selectedYear}-`)) {
+          const mIdx = Number(mk.slice(5, 7)) - 1;
+          if (mIdx >= 0 && mIdx < 12) collectedByMonth[mIdx] += Number(amt || 0);
+        }
+      });
+    });
+    const currentMonthIdx =
+      selectedYear === String(new Date().getFullYear()) ? new Date().getMonth() : 11;
+
+    return MONTH_LABELS.map((label, idx) => {
+      const collected = collectedByMonth[idx];
+      const expected = idx <= currentMonthIdx ? monthlyExpectedTotal : 0;
+      const due = Math.max(0, expected - collected);
+      return {
+        label: bn ? MONTH_LABELS_BN[idx] : label,
+        collected,
+        due,
+      };
+    });
+  }, [yearLedgers, selectedYear, monthlyExpectedTotal, bn]);
+
+  const feeCollectedYear = useMemo(
+    () => yearLedgers.reduce((s, l) => s + Number(l.totalCollectedYear || 0), 0),
+    [yearLedgers]
+  );
+
+  const feeCollectedThisMonth = useMemo(() => {
+    let sum = 0;
+    yearLedgers.forEach((l) => {
+      sum += Number(l.monthTotals?.[currentMonthKey] || 0);
+    });
+    return sum > 0 ? sum : stats.feeCollectedMonth;
+  }, [yearLedgers, currentMonthKey, stats.feeCollectedMonth]);
+
+  const totalDueDisplay = useMemo(() => {
+    if (stats.feeDueTotal > 0) return stats.feeDueTotal;
+    const sumSeriesDue = monthlyFeeSeries.reduce((s, m) => s + m.due, 0);
+    return sumSeriesDue;
+  }, [stats.feeDueTotal, monthlyFeeSeries]);
+
+  const feeCollectionRate = useMemo(() => {
+    const denom = feeCollectedThisMonth + totalDueDisplay;
+    if (denom <= 0) return 0;
+    return Math.round((feeCollectedThisMonth / denom) * 100);
+  }, [feeCollectedThisMonth, totalDueDisplay]);
+
+  const feeStatusCounts = useMemo(() => {
+    const paidMap = new Map<string, number>();
+    yearLedgers.forEach((l) => {
+      (l.receipts || []).forEach((r) => {
+        paidMap.set(r.studentId, (paidMap.get(r.studentId) || 0) + Number(r.totalPaid || 0));
+      });
+    });
+    const list = yearStudents.filter((s) => s.status === 'active');
+    if (list.length === 0) {
+      return { paid: 0, partial: 0, unpaid: totalStudentsCount, paidPct: 0 };
+    }
+    let paid = 0;
+    let partial = 0;
+    let unpaid = 0;
+    list.forEach((s) => {
+      const paidAmt = paidMap.get(s.id) || 0;
+      const expected = expectedMonthlyPerStudent.get(s.className) || 0;
+      if (paidAmt <= 0) unpaid += 1;
+      else if (expected > 0 && paidAmt < expected) partial += 1;
+      else paid += 1;
+    });
+    const paidPct = list.length > 0 ? Math.round((paid / list.length) * 100) : 0;
+    return { paid, partial, unpaid, paidPct };
+  }, [yearLedgers, yearStudents, expectedMonthlyPerStudent, totalStudentsCount]);
+
+  // Exam Pass / Fail by Subject
+  const allExams = examSetup?.exams || [];
+  const upcomingExamsCount = useMemo(
+    () => allExams.filter((e) => !e.endDate || e.endDate >= todayIso).length,
+    [allExams, todayIso]
+  );
+  const activeExamsCount = allExams.length > 0 ? allExams.length : stats.activeExams;
+  const selectedExam = allExams.find((e) => e.id === selectedExamId);
+
+  const subjectPassFail = useMemo(() => {
+    const map = new Map<string, { subject: string; pass: number; fail: number }>();
+    markSheets.forEach((ms) => {
+      const key = ms.subjectName || ms.subjectCode || 'Subject';
+      const cur = map.get(key) || { subject: key, pass: 0, fail: 0 };
+      Object.values(ms.entries || {}).forEach((entry) => {
+        if (entry.absent) {
+          cur.fail += 1;
+        } else if (entry.passed) {
+          cur.pass += 1;
+        } else {
+          cur.fail += 1;
+        }
+      });
+      map.set(key, cur);
+    });
+    return Array.from(map.values()).slice(0, 8);
+  }, [markSheets]);
+
+  const examTotals = useMemo(() => {
+    const pass = subjectPassFail.reduce((s, r) => s + r.pass, 0);
+    const fail = subjectPassFail.reduce((s, r) => s + r.fail, 0);
+    const total = pass + fail;
+    const rate = total > 0 ? Number(((pass / total) * 100).toFixed(1)) : 0;
+    return { pass, fail, total, rate };
+  }, [subjectPassFail]);
+
+  const maxMonthlyVal = Math.max(
+    1,
+    ...monthlyFeeSeries.map((m) => Math.max(m.collected, m.due))
+  );
+  const maxSubjectVal = Math.max(
+    1,
+    ...subjectPassFail.map((s) => Math.max(s.pass, s.fail))
+  );
+
+  const waiversCount = (feeConfig?.waivers || []).filter((w) => w.active).length;
+  const feeHeadsCount = (feeConfig?.feeHeads || []).filter((h) => h.active).length;
+  const classTestsCount = (examSetup?.exams || []).filter((e) => e.examType === 'Class Test').length;
   const totalDepartments = masterConfig?.departments.length || 0;
-  const totalSubjects = subjectsConfig?.items.length || 0;
+  const totalMappings = mappingsConfig?.rows.length || 0;
+  const totalSubjects = (subjectsConfig?.items || []).filter((s) => s.active).length;
   const totalHolidays = calendarConfig?.holidays.length || 0;
-  const weekendsCount = (calendarConfig?.weekends.length || 2) * 52;
-  const workingDays = Math.max(0, 365 - weekendsCount - totalHolidays);
-
-  const malePct = stats.totalStudents > 0 ? Math.round((stats.maleStudents / stats.totalStudents) * 100) : 0;
-  const femalePct = stats.totalStudents > 0 ? Math.round((stats.femaleStudents / stats.totalStudents) * 100) : 0;
-
-  const attTotal = todayAttendance?.totalMarked || 0;
-  const attPresent = todayAttendance?.present || 0;
-  const attLate = todayAttendance?.late || 0;
-  const attAbsent = todayAttendance?.absent || 0;
-  const attLeave = todayAttendance?.leave || 0;
-  const attRate = attTotal > 0 ? Math.round(((attPresent + attLate) / attTotal) * 100) : 0;
-  const notMarked = Math.max(0, stats.activeStudents - attTotal);
+  const smsTemplatesCount = (smsConfig?.templates || []).length;
 
   return (
-    <div className="space-y-6">
-      {/* Dashboard Overview Banner */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* ==================== TOP HEADER BAR ==================== */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-medium text-[#2563eb] flex flex-wrap items-center gap-2">
-            <span>{tx('Operational Analytics', 'কার্যক্রম ও পরিসংখ্যান')}</span>
-            <span aria-hidden="true" className="text-slate-300">
-              ·
-            </span>
-            <span className="font-mono-num">
-              {tx('ID:', 'কোড:')} {institute.code}
-            </span>
-            <span aria-hidden="true" className="text-slate-300">
-              ·
-            </span>
-            <span>
-              {tx('Active Year', 'চলতি বছর')}{' '}
-              <strong className="font-mono-num">{masterConfig?.activeYear || '2026'}</strong>
-            </span>
-          </div>
-          <h1 className="text-lg font-bold text-slate-900 mt-1">
-            {institute.name} — {tx('Dashboard', 'ড্যাশবোর্ড')}
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            {tx('Dashboard', 'ড্যাশবোর্ড')}
           </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {institute.name} · {tx('Real-time academic & financial overview', 'লাইভ একাডেমিক ও আর্থিক পরিসংখ্যান')}
+          </p>
         </div>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <Calendar className="w-3.5 h-3.5 text-[#2563eb]" />
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+              className="text-xs font-bold text-slate-800 bg-transparent outline-none cursor-pointer tabular-nums"
+              aria-label="Academic Year"
+            >
+              {(masterConfig?.academicYears || [defaultYear]).map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-[#eff6ff] hover:text-[#1d4ed8] hover:border-[#bfdbfe] transition-colors"
+          >
+            {tx('Home & Calendar', 'হোম ও ক্যালেন্ডার')}
+          </button>
+        </div>
+      </div>
+
+      {/* ==================== TOP 4 KPI CARDS (EXACT REFERENCE) ==================== */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => onNavigate('stu-directory')}
+          className="text-left bg-white border border-slate-200 hover:border-[#2563eb] rounded-xl p-4 transition-all group"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {totalStudentsCount.toLocaleString()}
+              </div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">
+                {tx('Total Students', 'মোট শিক্ষার্থী')}
+              </div>
+              <div className="text-[11px] font-medium text-[#2563eb] mt-1.5 tabular-nums">
+                {newStudentsThisMonth} {tx('new this month', 'জন এই মাসে নতুন')}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[#eff6ff] text-[#2563eb] flex items-center justify-center group-hover:bg-[#2563eb] group-hover:text-white transition-colors">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+          </div>
+        </button>
 
         <button
           type="button"
-          onClick={() => onNavigate('home')}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          onClick={() => onNavigate('hr-staff')}
+          className="text-left bg-white border border-slate-200 hover:border-[#2563eb] rounded-xl p-4 transition-all group"
         >
-          <span>{tx('View Home & Calendar', 'হোম ও ক্যালেন্ডার দেখুন')}</span>
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {totalStaffCount.toLocaleString()}
+              </div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">
+                {tx('Total Staff', 'মোট শিক্ষক ও স্টাফ')}
+              </div>
+              <div className="text-[11px] font-medium text-emerald-700 mt-1.5 tabular-nums">
+                {newStaffThisMonth} {tx('joined this month', 'জন এই মাসে যোগদান')}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center group-hover:bg-[#1d4ed8] group-hover:text-white transition-colors">
+              <UsersRound className="w-5 h-5" />
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('fee-quick-collect')}
+          className="text-left bg-white border border-slate-200 hover:border-[#2563eb] rounded-xl p-4 transition-all group"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {formatCompactTk(feeCollectedThisMonth)}
+              </div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">
+                {tx('Fee Collection', 'ফি আদায়')}
+              </div>
+              <div className="text-[11px] font-medium text-amber-700 mt-1.5 tabular-nums">
+                {formatCompactTk(totalDueDisplay)} {tx('due', 'বকেয়া')}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+              <Wallet className="w-5 h-5" />
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('sem-exam-create')}
+          className="text-left bg-white border border-slate-200 hover:border-[#2563eb] rounded-xl p-4 transition-all group"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {activeExamsCount}
+              </div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">
+                {tx('Active Exams', 'সক্রিয় পরীক্ষা')}
+              </div>
+              <div className="text-[11px] font-medium text-[#1e40af] mt-1.5 tabular-nums">
+                {upcomingExamsCount} {tx('upcoming', 'টি আসন্ন')}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-indigo-50 text-[#1e40af] flex items-center justify-center group-hover:bg-[#1e40af] group-hover:text-white transition-colors">
+              <Award className="w-5 h-5" />
+            </div>
+          </div>
         </button>
       </div>
 
-      {/* Primary KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* ==================== ROW 1: ATTENDANCE DONUT CHARTS ==================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Student Attendance Today */}
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              {tx('Total Students', 'মোট শিক্ষার্থী')}
-            </span>
-            <GraduationCap className="w-4 h-4 text-[#2563eb]" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-            {stats.totalStudents}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 tabular-nums">
-            {tx('Active:', 'সক্রিয়:')} {stats.activeStudents} · {tx('Limit:', 'সীমা:')}{' '}
-            {institute.studentLimit}
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              {tx('Total Staff', 'মোট শিক্ষক ও স্টাফ')}
-            </span>
-            <Users className="w-4 h-4 text-[#1e3a8a]" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-            {stats.totalStaff}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {tx('Teachers & administration', 'শিক্ষক ও অফিস প্রশাসন')}
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              {tx('Fee Collection (Month)', 'চলতি মাসে ফি আদায়')}
-            </span>
-            <CreditCard className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-            ৳{stats.feeCollectedMonth.toLocaleString()}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 tabular-nums">
-            {tx('Due:', 'বকেয়া:')} ৳{stats.feeDueTotal.toLocaleString()}
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              {tx('Academic & Exams', 'একাডেমিক ও পরীক্ষা')}
-            </span>
-            <Layers className="w-4 h-4 text-violet-600" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-            {stats.activeExams} {tx('Active', 'চলমান')}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 tabular-nums">
-            {totalMappings} {tx('classes', 'শ্রেণি')} · {totalDepartments} {tx('wings', 'বিভাগ')} ·{' '}
-            {totalSubjects} {tx('subjects', 'বিষয়')}
-          </div>
-        </div>
-      </div>
-
-      {/* Charts & Calendar Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Academic Structure Breakdown */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-bold text-slate-900">
-                {tx('Academic Structure', 'একাডেমিক কাঠামো')}
+                {tx('Student Attendance', 'শিক্ষার্থী হাজিরা')}
               </h2>
-              <p className="text-xs text-slate-500">
-                {tx('Configured departments & class wings', 'সেট করা বিভাগ ও শ্রেণি')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('ms-class-mapping')}
-              className="text-xs font-semibold text-[#2563eb] hover:underline whitespace-nowrap"
-            >
-              {tx('Configure', 'সেটআপ')}
-            </button>
-          </div>
-
-          <div className="space-y-2.5">
-            {(masterConfig?.departments || []).slice(0, 6).map((dept) => {
-              const count = (mappingsConfig?.rows || []).filter((r) => r.department === dept).length;
-              return (
-                <div
-                  key={dept}
-                  className="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 last:border-b-0"
-                >
-                  <span className="font-medium text-slate-800">{dept}</span>
-                  <span className="font-mono-num text-slate-500">
-                    {count} {tx('mapped classes', 'টি শ্রেণি')}
-                  </span>
-                </div>
-              );
-            })}
-            {(masterConfig?.departments.length || 0) > 6 && (
-              <div className="text-xs text-slate-500">
-                + {(masterConfig?.departments.length || 0) - 6}{' '}
-                {tx('more departments in Master Settings', 'আরও বিভাগ মাস্টার সেটিংসে আছে')}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Gender & Attendance Snapshot */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                {tx("Today's Attendance & Gender", 'আজকের হাজিরা ও শিক্ষার্থী অনুপাত')}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {tx('Live student presence & distribution', 'আজকের উপস্থিতি ও ছাত্র-ছাত্রী সংখ্যা')}
-              </p>
+              <p className="text-[11px] text-slate-500">{tx('Today', 'আজকে')} · {todayIso}</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('att-take')}
-              className="text-xs font-semibold text-[#2563eb] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#2563eb] hover:underline"
             >
-              {tx('Mark Today', 'হাজিরা নিন')}
+              {tx('Take Attendance', 'হাজিরা নিন')}
             </button>
           </div>
-
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700">
-                {tx("Today's Attendance Rate", 'আজকের উপস্থিতির হার')}
-              </span>
-              <span className="font-mono-num font-bold text-[#2563eb]">
-                {attTotal > 0 ? `${attRate}%` : tx('Not Marked', 'নেওয়া হয়নি')}
-              </span>
-            </div>
-            <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
-              <div className="h-full bg-[#2563eb]" style={{ width: `${attRate}%` }} />
-            </div>
-            <div className="grid grid-cols-4 gap-1 text-[11px] pt-1 text-slate-600 tabular-nums">
-              <span>
-                {tx('P:', 'উঃ')}{' '}
-                <strong className="text-emerald-700">{attPresent}</strong>
-              </span>
-              <span>
-                {tx('A:', 'অনুঃ')}{' '}
-                <strong className="text-rose-700">{attAbsent}</strong>
-              </span>
-              <span>
-                {tx('L/Lv:', 'দে/ছুঃ')}{' '}
-                <strong className="text-amber-700">{attLate + attLeave}</strong>
-              </span>
-              <span>
-                {tx('Unmarked:', 'বাকি:')}{' '}
-                <strong className="text-slate-800">{notMarked}</strong>
-              </span>
+          <div className="flex flex-col sm:flex-row items-center justify-around gap-5">
+            <SvgDonutChart
+              slices={[
+                { label: 'Present', value: stuPresent, color: '#2563eb' },
+                { label: 'Absent', value: stuAbsent, color: '#ef4444' },
+                { label: 'Not Marked', value: stuNotMarked, color: '#cbd5e1' },
+              ]}
+              centerTop={`${stuAttPct}%`}
+              centerBottom={tx('Present', 'উপস্থিত')}
+            />
+            <div className="flex flex-col gap-2 text-xs min-w-[150px]">
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#2563eb]" />
+                  {tx('Present', 'উপস্থিত')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{stuPresent}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                  {tx('Absent', 'অনুপস্থিত')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{stuAbsent}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
+                  {tx('Not Marked', 'বাকি')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{stuNotMarked}</span>
+              </div>
             </div>
           </div>
-
-          <div className="space-y-3 pt-1">
+          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 mt-4 pt-3 text-center">
             <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-600">
-                  {tx('Male', 'ছাত্র')} ({stats.maleStudents})
-                </span>
-                <span className="font-mono-num text-slate-800">{malePct}%</span>
-              </div>
-              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full bg-[#1e3a8a]" style={{ width: `${malePct}%` }} />
-              </div>
+              <div className="text-base font-extrabold text-[#2563eb] tabular-nums">{stuPresent}</div>
+              <div className="text-[11px] text-slate-500">{tx('Present', 'উপস্থিত')}</div>
             </div>
             <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-600">
-                  {tx('Female', 'ছাত্রী')} ({stats.femaleStudents})
-                </span>
-                <span className="font-mono-num text-slate-800">{femalePct}%</span>
-              </div>
-              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full bg-[#2563eb]" style={{ width: `${femalePct}%` }} />
-              </div>
+              <div className="text-base font-extrabold text-red-600 tabular-nums">{stuAbsent}</div>
+              <div className="text-[11px] text-slate-500">{tx('Absent', 'অনুপস্থিত')}</div>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-slate-600 tabular-nums">{stuNotMarked}</div>
+              <div className="text-[11px] text-slate-500">{tx('Not Marked', 'বাকি')}</div>
             </div>
           </div>
         </div>
 
-        {/* Academic Calendar Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
+        {/* Staff Attendance Today */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-bold text-slate-900">
-                {tx('Academic Calendar', 'একাডেমিক ক্যালেন্ডার')}
+                {tx('Staff Attendance', 'শিক্ষক ও স্টাফ হাজিরা')}
               </h2>
-              <p className="text-xs text-slate-500">
-                {tx('Year', 'বছর')} {calendarConfig?.year || '2026'}
-              </p>
+              <p className="text-[11px] text-slate-500">{tx('Today', 'আজকে')} · {todayIso}</p>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('ms-academic-calendar')}
-              className="text-xs font-semibold text-[#2563eb] hover:underline whitespace-nowrap"
+              onClick={() => onNavigate('hr-att')}
+              className="text-xs font-semibold text-[#2563eb] hover:underline"
             >
-              {tx('Manage', 'পরিচালনা')}
+              {tx('Take Attendance', 'হাজিরা নিন')}
             </button>
           </div>
-
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div className="text-lg font-bold text-slate-900 tabular-nums">{workingDays}</div>
-              <div className="text-[11px] text-slate-500">{tx('Working Days', 'কর্মদিবস')}</div>
-            </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div className="text-lg font-bold text-slate-900 tabular-nums">{weekendsCount}</div>
-              <div className="text-[11px] text-slate-500">{tx('Weekends', 'সাপ্তাহিক ছুটি')}</div>
-            </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div className="text-lg font-bold text-slate-900 tabular-nums">{totalHolidays}</div>
-              <div className="text-[11px] text-slate-500">{tx('Holidays', 'অন্যান্য ছুটি')}</div>
+          <div className="flex flex-col sm:flex-row items-center justify-around gap-5">
+            <SvgDonutChart
+              slices={[
+                { label: 'Present', value: staffPresent, color: '#10b981' },
+                { label: 'Absent', value: staffAbsent, color: '#ef4444' },
+                { label: 'On Leave', value: staffLeave, color: '#f59e0b' },
+              ]}
+              centerTop={`${staffAttPct}%`}
+              centerBottom={tx('Present', 'উপস্থিত')}
+            />
+            <div className="flex flex-col gap-2 text-xs min-w-[150px]">
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  {tx('Present', 'উপস্থিত')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{staffPresent}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                  {tx('Absent', 'অনুপস্থিত')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{staffAbsent}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                  {tx('On Leave', 'ছুটিতে')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{staffLeave}</span>
+              </div>
             </div>
           </div>
-
-          <div className="space-y-2">
-            {(calendarConfig?.holidays || []).slice(0, 3).map((h) => (
-              <div key={h.id} className="flex items-center justify-between text-xs">
-                <span className="text-slate-700 truncate pr-2">{h.title}</span>
-                <span className="font-mono-num text-slate-500 shrink-0">{h.date}</span>
-              </div>
-            ))}
+          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 mt-4 pt-3 text-center">
+            <div>
+              <div className="text-base font-extrabold text-emerald-600 tabular-nums">{staffPresent}</div>
+              <div className="text-[11px] text-slate-500">{tx('Present', 'উপস্থিত')}</div>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-red-600 tabular-nums">{staffAbsent}</div>
+              <div className="text-[11px] text-slate-500">{tx('Absent', 'অনুপস্থিত')}</div>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-amber-600 tabular-nums">{staffLeave}</div>
+              <div className="text-[11px] text-slate-500">{tx('Leave', 'ছুটি')}</div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <h2 className="text-sm font-bold text-slate-900 mb-3">
-          {tx('Quick Actions & Portal Modules', 'দ্রুত শর্টকাট ও মডিউলসমূহ')}
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('stu-enrollment')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <UserPlus className="w-4 h-4 text-[#2563eb] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Student Enrollment', 'শিক্ষার্থী ভর্তি')}
+      {/* ==================== ROW 2: BAR CHARTS ==================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Monthly Fee Collection: Collected vs Due */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {tx('Monthly Fee Collection', 'মাসিক ফি আদায়')}
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                {tx('Collected vs Due', 'আদায় বনাম বকেয়া')} {selectedYear}
+              </p>
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Manual batch entry & CSV bulk import', 'নতুন ভর্তি ও CSV ফাইল আপলোড')}
+            <div className="text-right">
+              <div className="text-sm font-extrabold text-[#1e40af] tabular-nums">
+                {formatCompactTk(feeCollectedThisMonth)}
+              </div>
+              <div className="text-[10px] text-slate-500">{tx('This Month', 'চলতি মাস')}</div>
             </div>
-          </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('stu-directory')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <GraduationCap className="w-4 h-4 text-[#1e3a8a] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Student Directory', 'শিক্ষার্থী তালিকা')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Search, edit profiles & demographic summary', 'তথ্য খুঁজুন, সংশোধন ও সারসংক্ষেপ')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('att-take')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <ClipboardCheck className="w-4 h-4 text-emerald-600 mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Student Attendance', 'শিক্ষার্থী হাজিরা')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Daily & exam sheets with approved leave sync', 'দৈনিক ও পরীক্ষার হাজিরা খাতা')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('hr-staff')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <UserCheck className="w-4 h-4 text-[#2563eb] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Staff & Teachers', 'শিক্ষক ও স্টাফ')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Enroll faculty, salaries & teacher mapping', 'শিক্ষক নিয়োগ, বেতন ও দায়িত্ব বণ্টন')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('hr-payroll')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Banknote className="w-4 h-4 text-emerald-600 mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Payroll & Payslips', 'বেতন ও পে-স্লিপ')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Monthly salary sheet & printable slips', 'মাসিক বেতন শীট ও স্লিপ প্রিন্ট')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('exam-setup')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Award className="w-4 h-4 text-[#2563eb] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Exam & Grading Scale', 'পরীক্ষা ও গ্রেডিং')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Class tests, semesters & GPA 5 / CGPA 4', 'ক্লাস টেস্ট, পরীক্ষা ও গ্রেডিং নিয়ম')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('exam-marks')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Sliders className="w-4 h-4 text-[#1e3a8a] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Mark Input & Process', 'নম্বর ইনপুট ও প্রসেস')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Written, MCQ, practical & merit ranking', 'লিখিত, নৈর্ব্যক্তিক ও মেধাক্রম তৈরি')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('exam-reports')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-violet-600 mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Tabulation & Marksheet', 'মার্কশিট ও টেবুলেশন')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Class tabulation & printable transcripts', 'ফলাফল শীট ও মার্কশিট প্রিন্ট')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('fee-setup')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Wallet className="w-4 h-4 text-[#2563eb] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Fee Mapping & Waiver', 'ফি সেটআপ ও ছাড়')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Fee heads, class rates & concessions', 'ফি খাত, শ্রেণি হার ও এতিম/বিশেষ ছাড়')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('fee-collect')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <CreditCard className="w-4 h-4 text-emerald-600 mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Quick Fee Collection', 'দ্রুত ফি আদায়')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Collect tuition & print money receipts', 'বেতন সংগ্রহ ও টাকার রসিদ প্রিন্ট')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('acc-voucher')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Landmark className="w-4 h-4 text-[#1e3a8a] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Vouchers & Transfers', 'ভাউচার ও লেনদেন')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Income, expense & fee/payroll sync', 'আয়, ব্যয় ও হিসাব সমন্বয়')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('acc-reports')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Banknote className="w-4 h-4 text-emerald-700 mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Balance Sheet & Cash Flow', 'ব্যালেন্স শীট ও ক্যাশ ফ্লো')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Monthly cash flow & financial position', 'মাসিক জমা-খরচ ও আর্থিক বিবরণী')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('routine-manage')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Calendar className="w-4 h-4 text-[#2563eb] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Class & Exam Routine', 'ক্লাস ও পরীক্ষার রুটিন')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Weekly timetables & printable exam dates', 'সাপ্তাহিক ক্লাস ও পরীক্ষার সময়সূচি')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('layout-cards')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <FileCheck2 className="w-4 h-4 text-[#1e3a8a] mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('ID Card, Admit & TC', 'আইডি কার্ড, প্রবেশপত্র ও টিসি')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Printable ID cards, admit cards & certificates', 'কার্ড ও সনদপত্র প্রিন্ট')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('msg-sms')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <Send className="w-4 h-4 text-emerald-600 mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Send SMS & Templates', 'এসএমএস ও টেমপ্লেট')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Bulk messaging, templates & credit logs', 'অভিভাবকদের এসএমএস ও ক্রেডিট লগ')}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('adm-online')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
-          >
-            <FilePlus2 className="w-4 h-4 text-violet-600 mb-2" />
-            <div className="text-sm font-semibold text-slate-900">
-              {tx('Online Admission', 'অনলাইন ভর্তি')}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {tx('Applicant desk, slips & 1-click enrollment', 'আবেদন গ্রহণ ও ১-ক্লিকে ভর্তি')}
-            </div>
-          </button>
-        </div>
-
-        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <div className="flex items-center gap-2">
-            <Mail className="w-3.5 h-3.5" />
-            <span>
-              {tx('Subscription Plan:', 'সাবস্ক্রিপশন প্যাকেজ:')}{' '}
-              <strong className="text-slate-700">{institute.planName}</strong> ·{' '}
-              {tx('Expires', 'মেয়াদ')}{' '}
-              <strong className="font-mono-num text-slate-700">{institute.subscriptionExpiresAt}</strong>
+          <div className="h-44 flex items-end gap-1.5 sm:gap-2 pt-2 border-b border-slate-200 px-1">
+            {monthlyFeeSeries.map((m) => {
+              const colH = Math.round((m.collected / maxMonthlyVal) * 100);
+              const dueH = Math.round((m.due / maxMonthlyVal) * 100);
+              return (
+                <div key={m.label} className="flex-1 flex flex-col items-center h-full justify-end group">
+                  <div className="w-full flex items-end justify-center gap-0.5 h-36">
+                    <div
+                      className="w-2.5 sm:w-3 bg-[#2563eb] rounded-t transition-all duration-300"
+                      style={{ height: `${m.collected > 0 ? Math.max(4, colH) : 2}%`, opacity: m.collected > 0 ? 1 : 0.2 }}
+                      title={`${m.label} Collected: ৳${m.collected.toLocaleString()}`}
+                    />
+                    <div
+                      className="w-2.5 sm:w-3 bg-amber-400 rounded-t transition-all duration-300"
+                      style={{ height: `${m.due > 0 ? Math.max(4, dueH) : 2}%`, opacity: m.due > 0 ? 1 : 0.2 }}
+                      title={`${m.label} Due: ৳${m.due.toLocaleString()}`}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2 px-1 mt-1.5">
+            {monthlyFeeSeries.map((m) => (
+              <div key={m.label} className="flex-1 text-center text-[10px] text-slate-500 truncate">
+                {m.label}
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-center gap-5 mt-3 text-[11px] text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#2563eb]" />
+              {tx('Collected', 'আদায়')} ({formatCompactTk(feeCollectedYear)})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />
+              {tx('Due', 'বকেয়া')} ({formatCompactTk(totalDueDisplay)})
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('help-subscription')}
-            className="font-semibold text-[#2563eb] hover:underline"
-          >
-            {tx('View Subscription Details', 'প্যাকেজের বিস্তারিত দেখুন')}
-          </button>
         </div>
+
+        {/* Exam Pass / Fail by Subject */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {tx('Exam Pass / Fail by Subject', 'বিষয়ভিত্তিক পাস / ফেল')}
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                {selectedExam?.title || tx('No Exam Selected', 'পরীক্ষা নির্বাচিত নয়')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {allExams.length > 0 && (
+                <select
+                  value={selectedExamId}
+                  onChange={(e) => setSelectedExamId(e.target.value)}
+                  className="text-[11px] font-semibold border border-slate-200 rounded-lg px-2 py-1 bg-white max-w-[140px]"
+                >
+                  {allExams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <span className="text-xs font-extrabold text-[#1d4ed8] bg-[#eff6ff] border border-[#bfdbfe] px-2 py-0.5 rounded tabular-nums">
+                {examTotals.rate}% {tx('Pass', 'পাস')}
+              </span>
+            </div>
+          </div>
+
+          {subjectPassFail.length === 0 ? (
+            <div className="h-44 flex flex-col items-center justify-center text-center border border-dashed border-slate-200 rounded-lg text-xs text-slate-500 px-4">
+              <p>{tx('No marks entered yet for this exam.', 'এই পরীক্ষার কোনো নম্বর এখনো এন্ট্রি করা হয়নি।')}</p>
+              <button
+                type="button"
+                onClick={() => onNavigate('sem-mark-input')}
+                className="mt-2 text-[#2563eb] font-semibold hover:underline"
+              >
+                {tx('Enter Exam Marks →', 'নম্বর এন্ট্রি করুন →')}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="h-44 flex items-end gap-2 pt-2 border-b border-slate-200 px-1">
+                {subjectPassFail.map((row) => {
+                  const pH = Math.round((row.pass / maxSubjectVal) * 100);
+                  const fH = Math.round((row.fail / maxSubjectVal) * 100);
+                  return (
+                    <div key={row.subject} className="flex-1 flex flex-col items-center h-full justify-end">
+                      <div className="w-full flex items-end justify-center gap-1 h-36">
+                        <div
+                          className="w-3.5 sm:w-4 bg-[#2563eb] rounded-t transition-all duration-300"
+                          style={{ height: `${row.pass > 0 ? Math.max(5, pH) : 2}%`, opacity: row.pass > 0 ? 1 : 0.2 }}
+                          title={`${row.subject} Pass: ${row.pass}`}
+                        />
+                        <div
+                          className="w-3.5 sm:w-4 bg-rose-500 rounded-t transition-all duration-300"
+                          style={{ height: `${row.fail > 0 ? Math.max(5, fH) : 2}%`, opacity: row.fail > 0 ? 1 : 0.2 }}
+                          title={`${row.subject} Fail: ${row.fail}`}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2 px-1 mt-1.5">
+                {subjectPassFail.map((row) => (
+                  <div
+                    key={row.subject}
+                    className="flex-1 text-center text-[10px] text-slate-500 truncate"
+                    title={row.subject}
+                  >
+                    {row.subject}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="flex items-center justify-center gap-5 mt-3 text-[11px] text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#2563eb]" />
+              {tx('Pass', 'পাস')} ({examTotals.pass})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
+              {tx('Fail', 'ফেল')} ({examTotals.fail})
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ==================== ROW 3: GENDER & FEE PAYMENT DONUT CHARTS ==================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Student Gender Distribution */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {tx('Student Gender Distribution', 'শিক্ষার্থী লিঙ্গভিত্তিক অনুপাত')}
+              </h2>
+              <p className="text-[11px] text-slate-500">{tx('Distribution', 'বিন্যাস')} · {selectedYear}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('stu-rep-gender')}
+              className="text-xs font-semibold text-[#2563eb] hover:underline"
+            >
+              {tx('Report', 'রিপোর্ট')}
+            </button>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-around gap-5">
+            <SvgDonutChart
+              slices={[
+                { label: 'Male', value: maleCount, color: '#1e40af' },
+                { label: 'Female', value: femaleCount, color: '#3b82f6' },
+                { label: 'Other', value: otherGenderCount, color: '#94a3b8' },
+              ]}
+              centerTop={totalStudentsCount.toLocaleString()}
+              centerBottom={tx('Total', 'মোট')}
+            />
+            <div className="flex flex-col gap-2 text-xs min-w-[150px]">
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1e40af]" />
+                  {tx('Male', 'ছাত্র')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{maleCount}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                  {tx('Female', 'ছাত্রী')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{femaleCount}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+                  {tx('Other', 'অন্যান্য')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{otherGenderCount}</span>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 mt-4 pt-3 text-center">
+            <div>
+              <div className="text-base font-extrabold text-[#1e40af] tabular-nums">{maleCount}</div>
+              <div className="text-[11px] text-slate-500">{tx('Male', 'ছাত্র')}</div>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-blue-600 tabular-nums">{femaleCount}</div>
+              <div className="text-[11px] text-slate-500">{tx('Female', 'ছাত্রী')}</div>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-slate-600 tabular-nums">{otherGenderCount}</div>
+              <div className="text-[11px] text-slate-500">{tx('Other', 'অন্যান্য')}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Fee Payment Status */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {tx('Fee Payment Status', 'ফি পরিশোধের অবস্থা')}
+              </h2>
+              <p className="text-[11px] text-slate-500">{tx('Students', 'শিক্ষার্থী')} · {selectedYear}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('fee-rep-unpaid')}
+              className="text-xs font-semibold text-[#2563eb] hover:underline"
+            >
+              {tx('Due List', 'বকেয়া তালিকা')}
+            </button>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-around gap-5">
+            <SvgDonutChart
+              slices={[
+                { label: 'Paid', value: feeStatusCounts.paid, color: '#10b981' },
+                { label: 'Unpaid', value: feeStatusCounts.unpaid, color: '#ef4444' },
+                { label: 'Partial', value: feeStatusCounts.partial, color: '#f59e0b' },
+              ]}
+              centerTop={`${feeStatusCounts.paidPct}%`}
+              centerBottom={tx('Paid', 'পরিশোধিত')}
+            />
+            <div className="flex flex-col gap-2 text-xs min-w-[150px]">
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  {tx('Paid', 'পরিশোধিত')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{feeStatusCounts.paid}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                  {tx('Unpaid', 'বকেয়া')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{feeStatusCounts.unpaid}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                  {tx('Partial', 'আংশিক')}
+                </span>
+                <span className="font-bold text-slate-900 tabular-nums">{feeStatusCounts.partial}</span>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 mt-4 pt-3 text-center">
+            <div>
+              <div className="text-base font-extrabold text-emerald-600 tabular-nums">{feeStatusCounts.paid}</div>
+              <div className="text-[11px] text-slate-500">{tx('Paid', 'পরিশোধিত')}</div>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-red-600 tabular-nums">{feeStatusCounts.unpaid}</div>
+              <div className="text-[11px] text-slate-500">{tx('Unpaid', 'বকেয়া')}</div>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-amber-600 tabular-nums">{feeStatusCounts.partial}</div>
+              <div className="text-[11px] text-slate-500">{tx('Partial', 'আংশিক')}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ==================== ROW 4: 4 DETAILED STATUS HIGHLIGHT CARDS ==================== */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+          <div className="text-xl font-extrabold text-[#1e40af] tabular-nums">
+            {totalStudentsCount.toLocaleString()}
+          </div>
+          <div className="text-xs font-bold text-slate-800">
+            {tx('Total Enrolled Students', 'মোট নিবন্ধিত শিক্ষার্থী')}
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span>{tx('Active:', 'সক্রিয়:')} <strong className="text-slate-800">{activeStudentsCount}</strong></span>
+            <span>{tx('New:', 'নতুন:')} <strong className="text-slate-800">{newStudentsThisMonth}</strong></span>
+          </div>
+          <div className="pt-1">
+            <div className="flex justify-between text-[11px] text-slate-500 mb-1 tabular-nums">
+              <span>{tx('Attendance rate:', 'হাজিরার হার:')}</span>
+              <span className="font-bold text-[#2563eb]">{stuAttPct}%</span>
+            </div>
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-[#2563eb]" style={{ width: `${stuAttPct}%` }} />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+          <div className="text-xl font-extrabold text-slate-900 tabular-nums">
+            {totalStaffCount.toLocaleString()}
+          </div>
+          <div className="text-xs font-bold text-slate-800">
+            {tx('Total Staff Members', 'মোট শিক্ষক ও স্টাফ')}
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span>{tx('Present:', 'উপস্থিত:')} <strong className="text-emerald-700">{staffPresent}</strong></span>
+            <span>{tx('Absent:', 'অনুপস্থিত:')} <strong className="text-red-600">{staffAbsent}</strong></span>
+          </div>
+          <div className="pt-1">
+            <div className="flex justify-between text-[11px] text-slate-500 mb-1 tabular-nums">
+              <span>{tx('Attendance rate:', 'হাজিরার হার:')}</span>
+              <span className="font-bold text-emerald-600">{staffAttPct}%</span>
+            </div>
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-emerald-500" style={{ width: `${staffAttPct}%` }} />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+          <div className="text-xl font-extrabold text-emerald-700 tabular-nums">
+            {formatCompactTk(feeCollectedThisMonth)}
+          </div>
+          <div className="text-xs font-bold text-slate-800">
+            {tx('Fee Collected This Month', 'চলতি মাসে ফি আদায়')}
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span>{tx('Due:', 'বকেয়া:')} <strong className="text-amber-700">{formatCompactTk(totalDueDisplay)}</strong></span>
+            <span>{tx('Waivers:', 'ছাড়:')} <strong className="text-slate-800">{waiversCount}</strong></span>
+          </div>
+          <div className="pt-1">
+            <div className="flex justify-between text-[11px] text-slate-500 mb-1 tabular-nums">
+              <span>{tx('Collection rate:', 'আদায়ের হার:')}</span>
+              <span className="font-bold text-emerald-700">{feeCollectionRate}%</span>
+            </div>
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-emerald-600" style={{ width: `${feeCollectionRate}%` }} />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+          <div className="text-xl font-extrabold text-[#1e40af] tabular-nums">
+            {activeExamsCount}
+          </div>
+          <div className="text-xs font-bold text-slate-800">
+            {tx('Active Exams Running', 'চলমান পরীক্ষাসমূহ')}
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span>{tx('Upcoming:', 'আসন্ন:')} <strong className="text-slate-800">{upcomingExamsCount}</strong></span>
+            <span>{tx('Pending:', 'অপেক্ষমাণ:')} <strong className="text-slate-800">{Math.max(0, activeExamsCount - (markSheets.length > 0 ? 1 : 0))}</strong></span>
+          </div>
+          <div className="pt-1">
+            <div className="flex justify-between text-[11px] text-slate-500 mb-1 tabular-nums">
+              <span>{tx('Avg pass rate:', 'গড় পাসের হার:')}</span>
+              <span className="font-bold text-[#2563eb]">{examTotals.rate}%</span>
+            </div>
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-[#2563eb]" style={{ width: `${Math.min(100, examTotals.rate)}%` }} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ==================== ROW 5: 6 COLLAPSIBLE MODULE SUMMARY SECTIONS ==================== */}
+      <div className="space-y-3">
+        {/* 1. Student Management (6 items) */}
+        <AccordionSection
+          icon={<GraduationCap className="w-4 h-4 text-[#2563eb]" />}
+          title={tx('Student Management', 'শিক্ষার্থী ব্যবস্থাপনা')}
+          badge={`6 ${tx('items', 'টি আইটেম')}`}
+          open={openSections.students}
+          onToggle={() => toggleSection('students')}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <MetricTile value={totalStudentsCount} label={tx('Total Enrolled', 'মোট নিবন্ধিত')} sub={tx('Registered students', 'নিবন্ধিত শিক্ষার্থী')} onClick={() => onNavigate('stu-directory')} />
+            <MetricTile value={activeStudentsCount} label={tx('Active Students', 'সক্রিয় শিক্ষার্থী')} sub={tx('Currently studying', 'অধ্যয়নরত')} onClick={() => onNavigate('stu-directory')} />
+            <MetricTile value={stuPresent} label={tx('Present Today', 'আজ উপস্থিত')} sub={tx('Attendance', 'হাজিরা')} accent="text-[#2563eb]" onClick={() => onNavigate('att-take')} />
+            <MetricTile value={newStudentsThisMonth} label={tx('New This Month', 'এই মাসে নতুন')} sub={tx('Admission', 'ভর্তি')} onClick={() => onNavigate('stu-enrollment')} />
+            <MetricTile value={`${stuAttPct}%`} label={tx('Attendance Rate', 'হাজিরার হার')} sub={tx('Today', 'আজকের')} accent="text-emerald-700" onClick={() => onNavigate('att-reports')} />
+            <MetricTile value={stuAbsent} label={tx('Absent Today', 'আজ অনুপস্থিত')} sub={tx('Not present', 'অনুপস্থিত')} accent="text-red-600" onClick={() => onNavigate('att-take')} />
+          </div>
+        </AccordionSection>
+
+        {/* 2. Human Resource (5 items) */}
+        <AccordionSection
+          icon={<Users className="w-4 h-4 text-[#1d4ed8]" />}
+          title={tx('Human Resource', 'শিক্ষক ও স্টাফ (HR)')}
+          badge={`5 ${tx('items', 'টি আইটেম')}`}
+          open={openSections.hr}
+          onToggle={() => toggleSection('hr')}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <MetricTile value={totalStaffCount} label={tx('Total Staff', 'মোট স্টাফ')} sub={tx('All HR', 'সকল শিক্ষক ও স্টাফ')} onClick={() => onNavigate('hr-staff')} />
+            <MetricTile value={staffPresent} label={tx('Present Today', 'আজ উপস্থিত')} sub={tx('Attendance', 'হাজিরা')} accent="text-emerald-700" onClick={() => onNavigate('hr-att')} />
+            <MetricTile value={staffAbsent} label={tx('Absent Today', 'আজ অনুপস্থিত')} sub={tx('Not present', 'অনুপস্থিত')} accent="text-red-600" onClick={() => onNavigate('hr-att')} />
+            <MetricTile value={`${staffAttPct}%`} label={tx('Attendance Rate', 'হাজিরার হার')} sub={tx('Today', 'আজকের')} accent="text-[#2563eb]" onClick={() => onNavigate('hr-att-record')} />
+            <MetricTile value={newStaffThisMonth} label={tx('New Joins', 'নতুন যোগদান')} sub={tx('This month', 'এই মাসে')} onClick={() => onNavigate('hr-staff')} />
+          </div>
+        </AccordionSection>
+
+        {/* 3. Semester Exam (5 items) */}
+        <AccordionSection
+          icon={<Award className="w-4 h-4 text-[#1e40af]" />}
+          title={tx('Semester Exam', 'সেমিস্টার পরীক্ষা')}
+          badge={`5 ${tx('items', 'টি আইটেম')}`}
+          open={openSections.exams}
+          onToggle={() => toggleSection('exams')}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <MetricTile value={activeExamsCount} label={tx('Total Exams', 'মোট পরীক্ষা')} sub={tx('Configured terms', 'সেটকৃত পরীক্ষা')} onClick={() => onNavigate('sem-exam-create')} />
+            <MetricTile value={upcomingExamsCount} label={tx('Upcoming', 'আসন্ন')} sub={tx('Scheduled exams', 'নির্ধারিত')} onClick={() => onNavigate('sem-exam-date')} />
+            <MetricTile value={markSheets.length} label={tx('Mark Sheets', 'মার্কশীট')} sub={tx('Selected exam', 'নির্বাচিত পরীক্ষা')} onClick={() => onNavigate('sem-mark-input')} />
+            <MetricTile value={`${examTotals.rate}%`} label={tx('Pass Rate', 'পাসের হার')} sub={tx('Exam average', 'গড় পাস')} accent="text-emerald-700" onClick={() => onNavigate('sem-rep-passfail')} />
+            <MetricTile value={classTestsCount} label={tx('Class Tests', 'ক্লাস টেস্ট')} sub={tx('CT configured', 'মোট সিটি')} onClick={() => onNavigate('ct-create')} />
+          </div>
+        </AccordionSection>
+
+        {/* 4. Fees Management (6 items) */}
+        <AccordionSection
+          icon={<CreditCard className="w-4 h-4 text-emerald-600" />}
+          title={tx('Fees Management', 'ফি ব্যবস্থাপনা')}
+          badge={`6 ${tx('items', 'টি আইটেম')}`}
+          open={openSections.fees}
+          onToggle={() => toggleSection('fees')}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <MetricTile value={formatCompactTk(feeCollectedThisMonth)} label={tx('This Month', 'চলতি মাস')} sub={tx('Collected', 'আদায়')} accent="text-emerald-700" onClick={() => onNavigate('fee-quick-collect')} />
+            <MetricTile value={formatCompactTk(feeCollectedYear)} label={tx('Year Collected', 'বার্ষিক আদায়')} sub={selectedYear} accent="text-[#2563eb]" onClick={() => onNavigate('fee-rep-headwise')} />
+            <MetricTile value={formatCompactTk(totalDueDisplay)} label={tx('Total Due', 'মোট বকেয়া')} sub={tx('Outstanding', 'অপরিশোধিত')} accent="text-amber-700" onClick={() => onNavigate('fee-rep-unpaid')} />
+            <MetricTile value={feeHeadsCount} label={tx('Fee Heads', 'ফি খাত')} sub={tx('Active heads', 'সক্রিয় খাত')} onClick={() => onNavigate('fee-startup')} />
+            <MetricTile value={waiversCount} label={tx('Active Waivers', 'সক্রিয় ছাড়')} sub={tx('Scholarships', 'বৃত্তি/ছাড়')} onClick={() => onNavigate('fee-waiver')} />
+            <MetricTile value={feeStatusCounts.paid} label={tx('Paid Students', 'পরিশোধকারী')} sub={tx('Active year', 'চলতি বছর')} onClick={() => onNavigate('fee-rep-paid')} />
+          </div>
+        </AccordionSection>
+
+        {/* 5. Messages & Notifications (3 items) */}
+        <AccordionSection
+          icon={<Bell className="w-4 h-4 text-[#2563eb]" />}
+          title={tx('Messages & Notifications', 'মেসেজ ও নোটিফিকেশন')}
+          badge={`3 ${tx('items', 'টি আইটেম')}`}
+          open={openSections.messages}
+          onToggle={() => toggleSection('messages')}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <MetricTile
+              value={(institute.smsBalanceNonMasking ?? 0).toLocaleString()}
+              label={tx('Non-Masking SMS', 'নন-মাস্কিং ব্যালেন্স')}
+              sub={`${tx('Masking:', 'মাস্কিং:')} ${(institute.smsBalanceMasking ?? 0).toLocaleString()}`}
+              accent="text-[#2563eb]"
+              onClick={() => onNavigate('msg-purchase-sms')}
+            />
+            <MetricTile
+              value={smsSentCount.toLocaleString()}
+              label={tx('SMS Sent', 'প্রেরিত এসএমএস')}
+              sub={`${tx('Year', 'বছর')} ${selectedYear}`}
+              accent="text-emerald-700"
+              onClick={() => onNavigate('msg-rep-sent')}
+            />
+            <MetricTile
+              value={smsTemplatesCount}
+              label={tx('SMS Templates', 'এসএমএস টেমপ্লেট')}
+              sub={tx('General & Custom', 'সাধারণ ও কাস্টম')}
+              onClick={() => onNavigate('msg-tpl-general')}
+            />
+          </div>
+        </AccordionSection>
+
+        {/* 6. Master Settings (3 items) */}
+        <AccordionSection
+          icon={<Settings className="w-4 h-4 text-slate-700" />}
+          title={tx('Master Settings', 'মাস্টার সেটিংস')}
+          badge={`3 ${tx('items', 'টি আইটেম')}`}
+          open={openSections.settings}
+          onToggle={() => toggleSection('settings')}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <MetricTile
+              value={totalDepartments}
+              label={tx('Departments / Wings', 'বিভাগসমূহ')}
+              sub={`${totalHolidays} ${tx('holidays configured', 'টি ছুটি সেটকৃত')}`}
+              onClick={() => onNavigate('ms-startup')}
+            />
+            <MetricTile
+              value={totalMappings}
+              label={tx('Mapped Classes', 'ম্যাপকৃত শ্রেণি')}
+              sub={tx('Class-Shift-Section', 'শ্রেণি-শিফট-শাখা')}
+              onClick={() => onNavigate('ms-class-mapping')}
+            />
+            <MetricTile
+              value={totalSubjects}
+              label={tx('Active Subjects', 'সক্রিয় বিষয়')}
+              sub={tx('Subject configuration', 'বিষয় সেটআপ')}
+              onClick={() => onNavigate('ms-subjects')}
+            />
+          </div>
+        </AccordionSection>
       </div>
     </div>
   );
 };
+
+const AccordionSection: React.FC<{
+  icon: React.ReactNode;
+  title: string;
+  badge: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}> = ({ icon, title, badge, open, onToggle, children }) => (
+  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <button
+      type="button"
+      onClick={onToggle}
+      className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-slate-50 transition-colors"
+    >
+      <div className="flex items-center gap-2.5">
+        <div className="w-7 h-7 rounded-lg bg-[#eff6ff] flex items-center justify-center">
+          {icon}
+        </div>
+        <span className="text-sm font-bold text-slate-900">{title}</span>
+        <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+          {badge}
+        </span>
+      </div>
+      {open ? (
+        <ChevronUp className="w-4 h-4 text-slate-400" />
+      ) : (
+        <ChevronDown className="w-4 h-4 text-slate-400" />
+      )}
+    </button>
+    {open && <div className="px-5 pb-4 pt-1 border-t border-slate-100">{children}</div>}
+  </div>
+);
+
+const MetricTile: React.FC<{
+  value: string | number;
+  label: string;
+  sub: string;
+  accent?: string;
+  onClick?: () => void;
+}> = ({ value, label, sub, accent = 'text-slate-900', onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="text-left bg-slate-50/70 hover:bg-[#eff6ff]/70 border border-slate-200 hover:border-[#bfdbfe] rounded-lg p-3 transition-colors"
+  >
+    <div className={`text-lg font-extrabold tabular-nums leading-tight ${accent}`}>{value}</div>
+    <div className="text-xs font-semibold text-slate-800 mt-1 truncate">{label}</div>
+    <div className="text-[10px] text-slate-500 mt-0.5 truncate">{sub}</div>
+  </button>
+);

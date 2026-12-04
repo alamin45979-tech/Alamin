@@ -235,8 +235,73 @@ export interface StudentRegistryMeta {
   count: number;
 }
 
+export interface StudentAttendanceTimeRule {
+  id: string;
+  shift: string;
+  dayOfWeek: string; // 'All Days' | 'Sunday' | 'Monday' | ...
+  inTime: string; // e.g. '09:00'
+  lateAfter: string; // e.g. '09:15'
+  outTime: string; // e.g. '15:00'
+  absentAfter: string; // e.g. '10:30'
+  active: boolean;
+}
+
+export interface StudentPromotionSnapshotItem {
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  prevAcademicYear: string;
+  prevSession: string;
+  prevDepartment: string;
+  prevClassName: string;
+  prevShift: string;
+  prevSection: string;
+  prevGroup: string;
+  prevRoll: string;
+  newRoll: string;
+  meritPosition?: number;
+  gpa?: string;
+}
+
+export interface StudentPromotionBatch {
+  id: string;
+  createdAt: string;
+  mode: 'with-merit' | 'without-merit';
+  fromSummary: string;
+  toSummary: string;
+  target: {
+    academicYear: string;
+    session: string;
+    department: string;
+    className: string;
+    shift: string;
+    section: string;
+    group: string;
+  };
+  items: StudentPromotionSnapshotItem[];
+  reverted?: boolean;
+}
+
+export interface StudentDeviceLogEntry {
+  id: string;
+  date: string;
+  time: string;
+  deviceUserId: string;
+  studentId?: string;
+  studentCode?: string;
+  studentName?: string;
+  className?: string;
+  section?: string;
+  punchType: 'IN' | 'OUT';
+  deviceName: string;
+  status: 'present' | 'late' | 'unmapped';
+}
+
 export interface StudentIndexPayload {
   registries: StudentRegistryMeta[];
+  attendanceTimeRules?: StudentAttendanceTimeRule[];
+  promotionBatches?: StudentPromotionBatch[];
+  deviceLogs?: StudentDeviceLogEntry[];
 }
 
 export type StudentGender = 'Male' | 'Female' | 'Other';
@@ -248,6 +313,7 @@ export interface StudentRecord {
   studentCode: string;
   roll: string;
   name: string;
+  nameBn?: string;
   gender: StudentGender;
   religion: StudentReligion;
   category: StudentCategory;
@@ -260,6 +326,17 @@ export interface StudentRecord {
   group: string;
   guardianName: string;
   guardianPhone: string;
+  fatherName?: string;
+  motherName?: string;
+  bloodGroup?: string;
+  birthRegNo?: string;
+  presentAddress?: string;
+  permanentAddress?: string;
+  previousSchool?: string;
+  email?: string;
+  notes?: string;
+  deviceId?: string;
+  statusNote?: string;
   dateOfBirth: string;
   admissionDate: string;
   status: 'active' | 'inactive';
@@ -386,11 +463,59 @@ export interface StaffMemberRecord {
   basicSalary: number;
   allowances: number;
   photoDataUrl?: string;
+  deviceId?: string;
+  statusNote?: string;
+  shift?: string;
+  bloodGroup?: string;
+  nid?: string;
+  address?: string;
+  bankName?: string;
+  bankAccountNo?: string;
+  mobileBankingNo?: string;
+  portalUsername?: string;
   status: 'active' | 'inactive';
+}
+
+export interface HrSettingsConfig {
+  idPrefix: string;
+  designations: string[];
+  hrDepartments: string[];
+  workingHoursPerDay: number;
+  defaultShift: string;
+}
+
+export interface HrAttendanceTimeRule {
+  id: string;
+  shift: string;
+  dayOfWeek: string;
+  inTime: string;
+  lateAfter: string;
+  outTime: string;
+  absentAfter: string;
+  active: boolean;
+}
+
+export interface HrDeviceLogEntry {
+  id: string;
+  date: string;
+  time: string;
+  deviceUserId: string;
+  staffId?: string;
+  employeeCode?: string;
+  staffName?: string;
+  designation?: string;
+  punchType: 'IN' | 'OUT';
+  deviceName: string;
+  status: 'present' | 'late' | 'unmapped';
 }
 
 export interface HrDirectoryPayload {
   staff: StaffMemberRecord[];
+  hrSettings?: HrSettingsConfig;
+  attendanceType?: 'Day Wise' | 'Shift Wise' | 'Biometric Auto' | 'Manual';
+  attendanceNote?: string;
+  attendanceTimeRules?: HrAttendanceTimeRule[];
+  deviceLogs?: HrDeviceLogEntry[];
 }
 
 export interface ClassTeacherAssignment {
@@ -529,10 +654,189 @@ export interface ExamTermRecord {
   active: boolean;
 }
 
+export interface ExamClassAssignment {
+  id: string;
+  examId: string;
+  academicYear: string;
+  department: string;
+  className: string;
+  shift: string;
+  sections: string[];
+  active: boolean;
+}
+
+export interface ExamCodeItem {
+  id: string;
+  code: string;
+  label: string;
+  examType: ExamType;
+  serial: number;
+  active: boolean;
+}
+
+export interface ClassTestMappingItem {
+  id: string;
+  semesterExamId: string;
+  className: string;
+  classTestExamIds: string[];
+  weightPct: number;
+  countMode: 'best' | 'average' | 'sum';
+  active: boolean;
+}
+
+export interface ExamGeneralConfigRule {
+  examId: string;
+  passMode: 'total' | 'component';
+  roundingMode: 'round' | 'ceil' | 'floor' | 'none';
+  fourthSubjectBonus: boolean;
+  fourthSubjectMinGpa: number;
+  includeAttendanceMark: boolean;
+  includeCocurricular: boolean;
+  published: boolean;
+}
+
+export interface ExamMarkConfigItem {
+  id: string;
+  examId: string;
+  className: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  writtenMax: number;
+  writtenPass: number;
+  mcqMax: number;
+  mcqPass: number;
+  practicalMax: number;
+  practicalPass: number;
+  ctMax: number;
+  fullMarks: number;
+  passMarks: number;
+  passMode: 'total' | 'component';
+}
+
+export interface ExamDateConfigItem {
+  id: string;
+  examId: string;
+  className: string;
+  startDate: string;
+  endDate: string;
+  publishDate: string;
+  workingDays: number;
+  remark: string;
+}
+
+export interface ExamAdditionalAssessmentItem {
+  id: string;
+  examId: string;
+  className: string;
+  shift: string;
+  section: string;
+  kind: 'attendance' | 'cocurricular';
+  maxMarks: number;
+  records: Record<string, { score: number; grade?: string; note?: string }>;
+}
+
+export interface ExamManualAttendanceItem {
+  id: string;
+  examId: string;
+  className: string;
+  shift: string;
+  section: string;
+  totalWorkingDays: number;
+  counts: Record<string, number>;
+}
+
+export interface ExamGraceMarkConfig {
+  id: string;
+  examId: string;
+  className: string;
+  maxGracePerSubject: number;
+  maxSubjectsForGrace: number;
+  maxTotalGrace: number;
+  active: boolean;
+}
+
+export interface CombinedExamWeightItem {
+  examId: string;
+  examTitle: string;
+  weightPct: number;
+}
+
+export interface CombinedResultConfig {
+  id: string;
+  name: string;
+  academicYear: string;
+  department: string;
+  className: string;
+  examWeights: CombinedExamWeightItem[];
+  passRule: 'all-pass' | 'combined-avg';
+  published: boolean;
+  active: boolean;
+}
+
+export interface CombinedStudentExamScore {
+  examId: string;
+  examTitle: string;
+  weightPct: number;
+  totalObtained: number;
+  totalFull: number;
+  weightedObtained: number;
+  weightedFull: number;
+  gpa: number;
+  letterGrade: string;
+  passed: boolean;
+}
+
+export interface CombinedStudentRow {
+  studentId: string;
+  studentCode: string;
+  roll: string;
+  name: string;
+  group: string;
+  examScores: CombinedStudentExamScore[];
+  weightedTotal: number;
+  weightedFull: number;
+  percentage: number;
+  gpa: number;
+  letterGrade: string;
+  passed: boolean;
+  meritPosition: number;
+  failedExams: string[];
+}
+
+export interface CombinedResultSnapshot {
+  id: string;
+  combinedId: string;
+  combinedName: string;
+  academicYear: string;
+  department: string;
+  className: string;
+  shift: string;
+  section: string;
+  gradingScale: GradingScale;
+  examWeights: CombinedExamWeightItem[];
+  passRule: 'all-pass' | 'combined-avg';
+  rows: CombinedStudentRow[];
+  summary: ExamResultSummary;
+  published: boolean;
+  processedAt: string;
+}
+
 export interface ExamSetupPayload {
   gradingScale: GradingScale;
   gradeRules: GradeRuleItem[];
   exams: ExamTermRecord[];
+  examAssignments?: ExamClassAssignment[];
+  examCodes?: ExamCodeItem[];
+  ctMappings?: ClassTestMappingItem[];
+  examConfigs?: Record<string, ExamGeneralConfigRule>;
+  markConfigs?: ExamMarkConfigItem[];
+  examDateConfigs?: ExamDateConfigItem[];
+  additionalAssessments?: ExamAdditionalAssessmentItem[];
+  manualAttendanceCounts?: ExamManualAttendanceItem[];
+  graceMarkConfigs?: ExamGraceMarkConfig[];
+  combinedConfigs?: CombinedResultConfig[];
+  combinedSnapshots?: CombinedResultSnapshot[];
 }
 
 export interface ExamStudentMarkEntry {
@@ -670,10 +974,94 @@ export interface StudentFeeWaiverItem {
   active: boolean;
 }
 
+export interface FeeSubHeadItem {
+  id: string;
+  feeHeadId: string;
+  feeHeadName: string;
+  name: string;
+  defaultAmount: number;
+  active: boolean;
+}
+
+export interface FeeDateSetupItem {
+  id: string;
+  academicYear: string;
+  department: string;
+  className: string;
+  feeHeadId: string;
+  feeHeadName: string;
+  monthKey: string;
+  startDate: string;
+  dueDate: string;
+  fineAmount: number;
+}
+
+export interface FeeRemovalLogItem {
+  id: string;
+  removedAt: string;
+  kind: 'head' | 'subhead';
+  academicYear: string;
+  className: string;
+  studentId?: string;
+  studentCode?: string;
+  studentName?: string;
+  feeHeadId: string;
+  feeHeadName: string;
+  subHeadName?: string;
+  monthKey?: string;
+  amount: number;
+  reason: string;
+  removedByUid: string;
+}
+
+export interface OpenPaymentLinkItem {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  description: string;
+  allowCustomAmount: boolean;
+  defaultAmount: number;
+  expiresAt: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface OpenPaymentFeeConfigItem {
+  id: string;
+  linkId: string;
+  linkTitle: string;
+  feeName: string;
+  amount: number;
+  mandatory: boolean;
+  active: boolean;
+}
+
+export interface OpenPaymentTransactionItem {
+  id: string;
+  trxId: string;
+  date: string;
+  linkId: string;
+  linkTitle: string;
+  payerName: string;
+  payerPhone: string;
+  reference: string;
+  amount: number;
+  channel: 'bKash' | 'Nagad' | 'Rocket' | 'Card' | 'Bank' | 'Cash';
+  status: 'paid' | 'pending' | 'failed';
+  note: string;
+}
+
 export interface FeeConfigPayload {
   feeHeads: FeeHeadItem[];
   feeMappings: FeeClassMappingItem[];
   waivers: StudentFeeWaiverItem[];
+  feeSubHeads?: FeeSubHeadItem[];
+  feeDateSetups?: FeeDateSetupItem[];
+  feeRemovalLogs?: FeeRemovalLogItem[];
+  openPaymentLinks?: OpenPaymentLinkItem[];
+  openPaymentFees?: OpenPaymentFeeConfigItem[];
+  openPaymentTransactions?: OpenPaymentTransactionItem[];
 }
 
 export interface FeeReceiptLineItem {
@@ -742,19 +1130,25 @@ export interface AccountsSetupPayload {
 export type VoucherType = 'Income' | 'Expense' | 'Fund Transfer';
 export type AccountPaymentMode = 'Cash' | 'Bank' | 'Mobile Banking';
 
+export type VoucherSubType = 'Payment' | 'Receipt' | 'Contra' | 'Journal' | 'Fund Transfer';
+
 export interface AccountVoucherRecord {
   id: string;
   voucherNo: string;
   date: string;
   voucherType: VoucherType;
+  subType?: VoucherSubType;
   accountHeadId: string;
   accountHeadName: string;
+  debitAccount?: string;
+  creditAccount?: string;
   paymentMode: AccountPaymentMode;
   toMode: string;
   amount: number;
   description: string;
   reference: string;
   createdByUid: string;
+  createdByName?: string;
 }
 
 export interface AccountLedgerDoc {
@@ -819,10 +1213,34 @@ export interface SmsTemplateItem {
   id: string;
   title: string;
   body: string;
+  category?: 'general' | 'custom';
+}
+
+export interface SmsPhoneBookEntry {
+  id: string;
+  name: string;
+  phone: string;
+  group: string;
+  note: string;
+}
+
+export interface SmsPurchaseRecord {
+  id: string;
+  date: string;
+  channel: 'masking' | 'non-masking';
+  quantity: number;
+  rate: number;
+  totalAmount: number;
+  paymentMethod: string;
+  trxRef: string;
+  status: 'pending' | 'approved';
+  note: string;
 }
 
 export interface SmsConfigPayload {
   templates: SmsTemplateItem[];
+  phoneBook?: SmsPhoneBookEntry[];
+  purchaseHistory?: SmsPurchaseRecord[];
 }
 
 export interface SmsLogEntry {
@@ -848,12 +1266,54 @@ export interface SmsLogDoc {
   updatedAt?: unknown;
 }
 
+export interface AdmissionSubjectMapItem {
+  id: string;
+  className: string;
+  group: string;
+  subjects: string[];
+  fullMarks: number;
+  passMarks: number;
+}
+
+export interface AdmissionClassFeeItem {
+  className: string;
+  formFee: number;
+  admissionFee: number;
+  active: boolean;
+}
+
+export interface AdmissionLinkItem {
+  id: string;
+  title: string;
+  slug: string;
+  academicYear: string;
+  targetClass: string;
+  active: boolean;
+  createdDate: string;
+}
+
+export interface SupportTicketItem {
+  id: string;
+  tokenNo: string;
+  date: string;
+  subject: string;
+  category: string;
+  priority: 'Normal' | 'High' | 'Urgent';
+  description: string;
+  status: 'Open' | 'In Progress' | 'Resolved';
+  submittedBy: string;
+}
+
 export interface AdmissionConfigPayload {
   admissionOpen: boolean;
   academicYear: string;
   applicationFee: number;
   notice: string;
   openClasses: string[];
+  links?: AdmissionLinkItem[];
+  subjectMappings?: AdmissionSubjectMapItem[];
+  classFees?: AdmissionClassFeeItem[];
+  supportTickets?: SupportTicketItem[];
 }
 
 export interface AdmissionApplication {
@@ -875,6 +1335,11 @@ export interface AdmissionApplication {
   address: string;
   status: 'pending' | 'approved' | 'enrolled' | 'rejected';
   enrolledStudentCode: string;
+  examMark?: number;
+  examResult?: 'Passed' | 'Failed' | 'Pending';
+  feePaid?: number;
+  paymentStatus?: 'Paid' | 'Unpaid';
+  paymentRef?: string;
 }
 
 export interface AdmissionRecordDoc {
@@ -924,29 +1389,183 @@ export type ScreenId =
   | 'ms-irregular-update'
   | 'ms-general-config'
   | 'stu-enrollment'
+  | 'stu-excel'
+  | 'stu-update-basic'
+  | 'stu-update-academic'
+  | 'stu-update-id'
+  | 'stu-update-other'
+  | 'stu-update-status'
+  | 'stu-promo-merit'
+  | 'stu-promo-without'
+  | 'stu-promo-pushback'
+  | 'stu-rep-total'
+  | 'stu-rep-gender'
+  | 'stu-rep-religion'
+  | 'stu-rep-list'
   | 'stu-directory'
   | 'stu-promotion'
+  | 'att-time-day'
+  | 'att-id-map'
   | 'att-take'
-  | 'att-reports'
+  | 'att-take-exam'
+  | 'att-leave-type'
   | 'att-leave'
+  | 'att-blank-daily'
+  | 'att-blank-exam'
+  | 'att-rep-student'
+  | 'att-rep-section'
+  | 'att-rep-sheet'
+  | 'att-rep-leave'
+  | 'att-device-log'
+  | 'att-reports'
   | 'hr-staff'
   | 'hr-assign'
   | 'hr-att'
   | 'hr-payroll'
+  | 'hr-settings'
+  | 'hr-enrollment-form'
+  | 'hr-excel-form'
+  | 'hr-profile'
+  | 'hr-status'
+  | 'hr-subject-teacher'
+  | 'hr-account-mapping'
+  | 'hr-class-teacher'
+  | 'hr-assigned-subjects'
+  | 'hr-teacher-list'
+  | 'hr-att-type'
+  | 'hr-att-time-setup'
+  | 'hr-att-id-mapping'
+  | 'hr-take-attendance'
+  | 'hr-leave-type'
+  | 'hr-leave-manage'
+  | 'hr-att-record'
+  | 'hr-leave-info'
+  | 'hr-device-log'
   | 'exam-setup'
   | 'exam-marks'
   | 'exam-reports'
+  | 'ct-create'
+  | 'ct-assign'
+  | 'ct-mark-section'
+  | 'ct-list-section'
+  | 'ct-tabulation'
+  | 'ct-marksheet-section'
+  | 'sem-exam-create'
+  | 'sem-exam-assign'
+  | 'sem-exam-code'
+  | 'sem-exam-grade'
+  | 'sem-ct-mapping'
+  | 'sem-exam-configure'
+  | 'sem-mark-configure'
+  | 'sem-add-attendance'
+  | 'sem-add-cocurricular'
+  | 'sem-exam-date'
+  | 'sem-manual-att'
+  | 'sem-grace-mark'
+  | 'sem-mark-input'
+  | 'sem-mark-process'
+  | 'sem-result-process'
+  | 'sem-merit-process'
+  | 'sem-rep-blank-markinput'
+  | 'sem-rep-unassigned'
+  | 'sem-rep-passfail'
+  | 'sem-rep-grading'
+  | 'sem-rep-merit-list'
+  | 'sem-rep-result-info'
+  | 'sem-rep-fail-list'
+  | 'sem-rep-tabulation'
+  | 'sem-rep-marksheet'
+  | 'comb-create'
+  | 'comb-assign'
+  | 'comb-config'
+  | 'comb-result-process'
+  | 'comb-merit-process'
+  | 'comb-rep-merit-list'
+  | 'comb-rep-fail-list'
+  | 'comb-rep-tabulation'
+  | 'comb-rep-marksheet'
   | 'fee-setup'
   | 'fee-collect'
+  | 'fee-startup'
+  | 'fee-mapping'
+  | 'fee-amount-setup'
+  | 'fee-date-setup'
+  | 'fee-remove-head'
+  | 'fee-remove-subhead'
+  | 'fee-waiver'
+  | 'fee-quick-collect'
+  | 'fee-rep-ratio'
+  | 'fee-rep-headwise'
+  | 'fee-rep-portfolio'
+  | 'fee-rep-paid'
+  | 'fee-rep-unpaid'
+  | 'fee-rep-waiver'
+  | 'fee-rep-remove'
+  | 'fee-rep-online'
+  | 'fee-delete-collection'
+  | 'op-link-manage'
+  | 'op-fee-config'
+  | 'op-rep-transaction'
   | 'acc-voucher'
   | 'acc-reports'
+  | 'acc-v-payment'
+  | 'acc-v-receipt'
+  | 'acc-v-contra'
+  | 'acc-v-journal'
+  | 'acc-v-transfer'
+  | 'acc-v-delete'
+  | 'acc-rep-balance'
+  | 'acc-rep-trial'
+  | 'acc-rep-income'
+  | 'acc-rep-book'
+  | 'acc-rep-cashflow'
+  | 'acc-tx-voucher'
+  | 'acc-tx-user'
+  | 'acc-tx-transfer'
   | 'routine-manage'
+  | 'rt-create-class'
+  | 'rt-create-exam'
+  | 'rt-rep-student'
+  | 'rt-rep-hr'
+  | 'rt-rep-exam'
   | 'layout-cards'
+  | 'ly-template-config'
+  | 'ly-student-id'
+  | 'ly-hr-id'
+  | 'ly-admit-card'
+  | 'ly-seat-card'
+  | 'ly-tc'
+  | 'ly-testimonial'
   | 'msg-sms'
+  | 'msg-tpl-general'
+  | 'msg-tpl-custom'
+  | 'msg-phonebook'
+  | 'msg-purchase-sms'
+  | 'msg-send-notification'
+  | 'msg-send-person'
+  | 'msg-rep-sent'
+  | 'msg-rep-purchase'
   | 'adm-online'
+  | 'adm-link-manage'
+  | 'adm-subject-mapping'
+  | 'adm-fee-config'
+  | 'adm-config'
+  | 'adm-admit-student'
+  | 'adm-exam-marks'
+  | 'adm-rep-fund'
+  | 'adm-rep-applicant-info'
+  | 'adm-rep-register'
+  | 'adm-rep-collection'
+  | 'adm-rep-subject'
   | 'portal-users'
+  | 'um-create-role'
+  | 'um-create-user'
+  | 'um-auto-enroll'
   | 'view-profile'
+  | 'help-support'
   | 'help-subscription'
+  | 'help-billing'
+  | 'help-token'
   | 'coming-soon';
 
 export interface SidebarNavItem {

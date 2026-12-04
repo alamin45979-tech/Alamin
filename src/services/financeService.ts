@@ -51,6 +51,7 @@ export async function getFeeConfig(
   const existing = await getAcademicConfig<FeeConfigPayload>(instituteId, 'feeConfig');
   if (existing && Array.isArray(existing.feeHeads)) {
     return {
+      ...existing,
       feeHeads: existing.feeHeads || [],
       feeMappings: existing.feeMappings || [],
       waivers: existing.waivers || [],
@@ -66,6 +67,20 @@ export async function saveFeeConfig(
 ): Promise<FeeConfigPayload> {
   await saveAcademicConfig(instituteId, 'feeConfig', uid, payload);
   return payload;
+}
+
+export async function saveFeeConfigMeta(
+  instituteId: string,
+  uid: string,
+  currentConfig: FeeConfigPayload,
+  patch: Partial<FeeConfigPayload>
+): Promise<FeeConfigPayload> {
+  const merged: FeeConfigPayload = {
+    ...currentConfig,
+    ...patch,
+  };
+  await saveAcademicConfig(instituteId, 'feeConfig', uid, merged);
+  return merged;
 }
 
 export async function getFeeLedger(

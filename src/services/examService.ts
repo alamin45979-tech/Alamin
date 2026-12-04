@@ -2,6 +2,10 @@ import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firest
 import { createDefaultExamSetup, DEFAULT_GPA5_RULES } from '../lib/defaults';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
+  CombinedResultConfig,
+  CombinedResultSnapshot,
+  CombinedStudentExamScore,
+  CombinedStudentRow,
   ExamMarkSheetDoc,
   ExamResultDoc,
   ExamResultSubjectCol,
@@ -159,6 +163,7 @@ export async function getExamSetup(
   const existing = await getAcademicConfig<ExamSetupPayload>(instituteId, 'examSetup');
   if (existing && Array.isArray(existing.exams)) {
     return {
+      ...existing,
       gradingScale: existing.gradingScale === 'cgpa4' ? 'cgpa4' : 'gpa5',
       gradeRules:
         Array.isArray(existing.gradeRules) && existing.gradeRules.length > 0
@@ -168,6 +173,19 @@ export async function getExamSetup(
     };
   }
   return createDefaultExamSetup(instituteType);
+}
+
+export async function saveExamSetupMeta(
+  institute: Institute,
+  uid: string,
+  currentSetup: ExamSetupPayload,
+  patch: Partial<ExamSetupPayload>
+): Promise<{ examSetup: ExamSetupPayload; nextStats: InstituteStats }> {
+  const merged: ExamSetupPayload = {
+    ...currentSetup,
+    ...patch,
+  };
+  return saveExamSetup(institute, uid, merged);
 }
 
 export async function saveExamSetup(
@@ -527,4 +545,186 @@ export async function togglePublishExamResult(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+}
+
+export async function computeCombinedResult(params: {
+  instituteId: string;
+  config: CombinedResultConfig;
+  shift: string;
+  section: string;
+  gradingScale: GradingScale;
+  gradeRules: GradeRuleItem[];
+}): Promise<{ snapshot: CombinedResultSnapshot; missingExams: string[] }> {
+  const { instituteId, config, shift, section, gradingScale, gradeRules } = params;
+  const weights = config.examWeights.filter((w) => w.weightPct > 0);
+  const loadedDocs = await Promise.all(
+    weights.map(async (w) => {
+      const resultId = makeResultId(w.examId, config.className, shift, section);
+      const docData = await getExamResult(instituteId, resultId);
+      return { weight: w, docData };
+    })
+  );
+
+  const missingExams = loadedDocs
+    .filter((item) => !item.docData)
+    .map((item) => item.weight.examTitle);
+
+  const studentMap = new Map<
+    string,
+    {
+      studentId: string;
+      studentCode: string;
+      roll: string;
+      name: string;
+      group: string;
+      scoresByExam: Map<string, ExamStudentTabulationRow>;
+    }
+  >();
+
+  for (const { weight, docData } of loadedDocs) {
+    if (!docData) continue;
+    for (const row of docData.rows) {
+      let bucket = studentMap.get(row.studentId);
+      if (!bucket) {
+        bucket = {
+          studentId: row.studentId,
+          studentCode: row.studentCode,
+          roll: row.roll,
+          name: row.name,
+          group: row.group,
+          scoresByExam: new Map(),
+        };
+        studentMap.set(row.studentId, bucket);
+      }
+      bucket.scoresByExam.set(weight.examId, row);
+    }
+  }
+
+  const totalWeight = weights.reduce((acc, w) => acc + w.weightPct, 0) || 100;
+
+  const rawRows: Omit<CombinedStudentRow, 'meritPosition'>[] = Array.from(studentMap.values()).map(
+    (st) => {
+      const examScores: CombinedStudentExamScore[] = [];
+      const failedExams: string[] = [];
+      let weightedTotal = 0;
+      let weightedFull = 0;
+      let weightedGpaSum = 0;
+
+      for (const w of weights) {
+        const row = st.scoresByExam.get(w.examId);
+        const factor = w.weightPct / totalWeight;
+        const obt = row ? row.totalObtained : 0;
+        const full = row ? row.totalFull : 0;
+        const wObt = Math.round(obt * factor * 100) / 100;
+        const wFull = Math.round(full * factor * 100) / 100;
+        const examPassed = row ? row.passed : false;
+
+        if (!examPassed) {
+          failedExams.push(w.examTitle);
+        }
+
+        weightedTotal += wObt;
+        weightedFull += wFull;
+        weightedGpaSum += (row ? row.gpa : 0) * factor;
+
+        examScores.push({
+          examId: w.examId,
+          examTitle: w.examTitle,
+          weightPct: w.weightPct,
+          totalObtained: obt,
+          totalFull: full,
+          weightedObtained: wObt,
+          weightedFull: wFull,
+          gpa: row ? row.gpa : 0,
+          letterGrade: row ? row.letterGrade : 'F',
+          passed: examPassed,
+        });
+      }
+
+      weightedTotal = Math.round(weightedTotal * 100) / 100;
+      weightedFull = Math.round(weightedFull * 100) / 100;
+      const percentage =
+        weightedFull > 0 ? Math.round((weightedTotal / weightedFull) * 10000) / 100 : 0;
+      const calcFromPct = calculateGradeAndPoint(percentage, gradeRules);
+
+      const passed =
+        config.passRule === 'all-pass'
+          ? failedExams.length === 0 && weightedFull > 0
+          : calcFromPct.point > 0 && weightedFull > 0;
+
+      const finalGpa = passed
+        ? Math.round((config.passRule === 'all-pass' ? weightedGpaSum : calcFromPct.point) * 100) /
+          100
+        : 0;
+
+      const finalGrade = passed ? calcFromPct.grade : 'F';
+
+      return {
+        studentId: st.studentId,
+        studentCode: st.studentCode,
+        roll: st.roll,
+        name: st.name,
+        group: st.group,
+        examScores,
+        weightedTotal,
+        weightedFull,
+        percentage,
+        gpa: finalGpa,
+        letterGrade: finalGrade,
+        passed,
+        failedExams,
+      };
+    }
+  );
+
+  const passedSorted = rawRows
+    .filter((r) => r.passed)
+    .sort((a, b) => {
+      if (b.gpa !== a.gpa) return b.gpa - a.gpa;
+      if (b.weightedTotal !== a.weightedTotal) return b.weightedTotal - a.weightedTotal;
+      return (Number(a.roll) || 999999) - (Number(b.roll) || 999999);
+    });
+
+  const rankById = new Map<string, number>();
+  passedSorted.forEach((r, idx) => rankById.set(r.studentId, idx + 1));
+
+  const rows: CombinedStudentRow[] = rawRows
+    .map((r) => ({
+      ...r,
+      meritPosition: rankById.get(r.studentId) || 0,
+    }))
+    .sort((a, b) => (Number(a.roll) || 999999) - (Number(b.roll) || 999999));
+
+  const totalAppeared = rows.length;
+  const passedCount = rows.filter((r) => r.passed).length;
+  const failedCount = Math.max(0, totalAppeared - passedCount);
+  const highestTotal = rows.reduce((max, r) => Math.max(max, r.weightedTotal), 0);
+
+  const snapId = `comb_${toSafeSlug(config.id)}_${toSafeSlug(config.className)}_${toSafeSlug(shift)}_${toSafeSlug(section)}`;
+
+  const snapshot: CombinedResultSnapshot = {
+    id: snapId,
+    combinedId: config.id,
+    combinedName: config.name,
+    academicYear: config.academicYear,
+    department: config.department,
+    className: config.className,
+    shift,
+    section,
+    gradingScale,
+    examWeights: weights,
+    passRule: config.passRule,
+    rows,
+    summary: {
+      totalAppeared,
+      passedCount,
+      failedCount,
+      passRate: totalAppeared > 0 ? Math.round((passedCount / totalAppeared) * 100) : 0,
+      highestTotal,
+    },
+    published: config.published,
+    processedAt: new Date().toISOString(),
+  };
+
+  return { snapshot, missingExams };
 }

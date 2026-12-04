@@ -40,6 +40,7 @@ interface ExamMarksManagerProps {
   onGoSetup: () => void;
   onGoReports: () => void;
   onGoEnroll: () => void;
+  examTypeFilter?: 'Class Test' | 'semester' | 'all';
 }
 
 interface DraftMarkRow {
@@ -61,14 +62,30 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
   onGoSetup,
   onGoReports,
   onGoEnroll,
+  examTypeFilter = 'all',
 }) => {
-  const activeExams = useMemo(
-    () => examSetup.exams.filter((e) => e.active),
-    [examSetup.exams]
-  );
-  const examOptions = activeExams.length > 0 ? activeExams : examSetup.exams;
+  const examOptions = useMemo(() => {
+    const activeExams = examSetup.exams.filter((e) => e.active);
+    const pool = activeExams.length > 0 ? activeExams : examSetup.exams;
+    if (examTypeFilter === 'Class Test') {
+      const filtered = pool.filter((e) => e.examType === 'Class Test');
+      return filtered.length > 0 ? filtered : pool;
+    }
+    if (examTypeFilter === 'semester') {
+      const filtered = pool.filter((e) => e.examType !== 'Class Test');
+      return filtered.length > 0 ? filtered : pool;
+    }
+    return pool;
+  }, [examSetup.exams, examTypeFilter]);
 
   const [selectedExamId, setSelectedExamId] = useState<string>(examOptions[0]?.id || '');
+
+  useEffect(() => {
+    if (examOptions.length > 0 && !examOptions.some((e) => e.id === selectedExamId)) {
+      setSelectedExamId(examOptions[0].id);
+    }
+  }, [examOptions, selectedExamId]);
+
   const selectedExam = useMemo(
     () => examOptions.find((e) => e.id === selectedExamId) || examOptions[0] || null,
     [examOptions, selectedExamId]

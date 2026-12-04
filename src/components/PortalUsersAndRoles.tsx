@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, CheckCircle2, Copy, KeyRound, Save, ShieldCheck, Users } from 'lucide-react';
 import { createStaffPortalClaim, updateInstituteMember } from '../services/portalService';
 import { saveRolePermissions } from '../services/hrService';
@@ -12,6 +12,7 @@ import type {
 } from '../types/portal';
 
 interface PortalUsersAndRolesProps {
+  initialTab?: 'users' | 'matrix';
   institute: Institute;
   currentUid: string;
   canManageUsers: boolean;
@@ -40,6 +41,7 @@ const CONFIGURABLE_ROLES: { key: 'teacher' | 'accountant' | 'staff'; label: stri
 ];
 
 export const PortalUsersAndRoles: React.FC<PortalUsersAndRolesProps> = ({
+  initialTab,
   institute,
   currentUid,
   canManageUsers,
@@ -49,8 +51,12 @@ export const PortalUsersAndRoles: React.FC<PortalUsersAndRolesProps> = ({
   onMembersReload,
   onPermissionsUpdated,
 }) => {
-  const [subTab, setSubTab] = useState<'users' | 'matrix'>('users');
+  const [subTab, setSubTab] = useState<'users' | 'matrix'>(initialTab || 'users');
   const [draftMatrix, setDraftMatrix] = useState<RolePermissionsPayload>(rolePermissions);
+
+  useEffect(() => {
+    if (initialTab) setSubTab(initialTab);
+  }, [initialTab]);
 
   // Issue Staff Credential form
   const [credUsername, setCredUsername] = useState(`${institute.code}_staff`);

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, FileSpreadsheet, Plus, Save, Trash2, Upload, UserPlus } from 'lucide-react';
 import { enrollStudentsBatch } from '../services/studentService';
 import type {
@@ -16,6 +16,7 @@ interface StudentEnrollmentProps {
   currentUid: string;
   masterConfig: AcademicMasterPayload;
   existingStudentsCount: number;
+  initialTab?: 'manual' | 'csv';
   onEnrolled: (allStudents: StudentRecord[], nextStats: InstituteStats) => void;
 }
 
@@ -50,9 +51,14 @@ export const StudentEnrollment: React.FC<StudentEnrollmentProps> = ({
   currentUid,
   masterConfig,
   existingStudentsCount,
+  initialTab,
   onEnrolled,
 }) => {
-  const [tab, setTab] = useState<'manual' | 'csv'>('manual');
+  const [tab, setTab] = useState<'manual' | 'csv'>(initialTab || 'manual');
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [academicYear, setAcademicYear] = useState(
     masterConfig.activeYear || masterConfig.academicYears[0] || '2026'
   );

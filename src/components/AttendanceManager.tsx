@@ -37,6 +37,8 @@ interface AttendanceManagerProps {
   currentUid: string;
   masterConfig: AcademicMasterPayload;
   students: StudentRecord[];
+  initialAttMode?: 'daily' | 'exam';
+  initialLeaveTab?: 'applications' | 'types';
   onAttendanceSaved: (date: string) => Promise<void> | void;
   onGoEnroll: () => void;
 }
@@ -62,13 +64,15 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
   currentUid,
   masterConfig,
   students,
+  initialAttMode,
+  initialLeaveTab,
   onAttendanceSaved,
   onGoEnroll,
 }) => {
   const defaultYear = masterConfig.activeYear || masterConfig.academicYears[0] || '2026';
 
   // Take Attendance state
-  const [attMode, setAttMode] = useState<'daily' | 'exam'>('daily');
+  const [attMode, setAttMode] = useState<'daily' | 'exam'>(initialAttMode || 'daily');
   const [attDate, setAttDate] = useState<string>(getTodayDateString);
   const [academicYear, setAcademicYear] = useState<string>(defaultYear);
   const [department, setDepartment] = useState<string>(masterConfig.departments[0] || 'School');
@@ -91,7 +95,17 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
 
   // Leave state
   const [leaveYear, setLeaveYear] = useState<string>(defaultYear);
-  const [leaveSubTab, setLeaveSubTab] = useState<'applications' | 'types'>('applications');
+  const [leaveSubTab, setLeaveSubTab] = useState<'applications' | 'types'>(
+    initialLeaveTab || 'applications'
+  );
+
+  useEffect(() => {
+    if (initialAttMode) setAttMode(initialAttMode);
+  }, [initialAttMode]);
+
+  useEffect(() => {
+    if (initialLeaveTab) setLeaveSubTab(initialLeaveTab);
+  }, [initialLeaveTab]);
   const [leaveTypes, setLeaveTypes] = useState<LeaveTypeItem[]>([]);
   const [applications, setApplications] = useState<LeaveApplication[]>([]);
   const [loadingLeave, setLoadingLeave] = useState(false);

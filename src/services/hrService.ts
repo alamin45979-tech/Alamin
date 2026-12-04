@@ -46,7 +46,8 @@ export async function saveHrDirectory(
   uid: string,
   staff: StaffMemberRecord[]
 ): Promise<{ directory: HrDirectoryPayload; nextStats: InstituteStats }> {
-  const payload: HrDirectoryPayload = { staff };
+  const existing = await getHrDirectory(institute.id);
+  const payload: HrDirectoryPayload = { ...existing, staff };
   await saveAcademicConfig(institute.id, 'hrDirectory', uid, payload);
 
   const activeStaffCount = staff.filter((s) => s.status === 'active').length;
@@ -66,6 +67,20 @@ export async function saveHrDirectory(
   }
 
   return { directory: payload, nextStats };
+}
+
+export async function saveHrDirectoryMeta(
+  instituteId: string,
+  uid: string,
+  patch: Partial<Omit<HrDirectoryPayload, 'staff'>>
+): Promise<HrDirectoryPayload> {
+  const existing = await getHrDirectory(instituteId);
+  const next: HrDirectoryPayload = {
+    ...existing,
+    ...patch,
+  };
+  await saveAcademicConfig(instituteId, 'hrDirectory', uid, next);
+  return next;
 }
 
 export async function getHrAssignments(instituteId: string): Promise<HrAssignmentsPayload> {
@@ -117,6 +132,30 @@ export async function getStaffAttendanceSheet(
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
+}
+
+export async function loadStaffAttendanceSheetsForMonth(
+  instituteId: string,
+  monthStr: string,
+  dateFrom?: string,
+  dateTo?: string
+): Promise<StaffAttendanceDoc[]> {
+  const [y, m] = monthStr.split('-').map((n) => Number.parseInt(n, 10));
+  if (!y || !m) return [];
+  const totalDays = new Date(y, m, 0).getDate();
+  const dates: string[] = [];
+  for (let d = 1; d <= totalDays; d++) {
+    const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (dateFrom && ds < dateFrom) continue;
+    if (dateTo && ds > dateTo) continue;
+    dates.push(ds);
+  }
+  const results = await Promise.all(
+    dates.map((ds) => getStaffAttendanceSheet(instituteId, ds).catch(() => null))
+  );
+  return results
+    .filter((item): item is StaffAttendanceDoc => item !== null)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export async function saveStaffAttendanceSheet(

@@ -41,6 +41,9 @@ import type {
 
 interface SmsAndAdmissionManagerProps {
   mode: 'msg-sms' | 'adm-online';
+  initialSmsTab?: 'compose' | 'templates';
+  initialAudienceType?: 'all-students' | 'class-section' | 'all-staff' | 'manual';
+  initialAdmTab?: 'queue' | 'apply' | 'settings';
   institute: Institute;
   currentUid: string;
   canEdit: boolean;
@@ -57,6 +60,9 @@ interface SmsAndAdmissionManagerProps {
 
 export const SmsAndAdmissionManager: React.FC<SmsAndAdmissionManagerProps> = ({
   mode,
+  initialSmsTab,
+  initialAudienceType,
+  initialAdmTab,
   institute,
   currentUid,
   canEdit,
@@ -73,11 +79,19 @@ export const SmsAndAdmissionManager: React.FC<SmsAndAdmissionManagerProps> = ({
   const activeYear = masterConfig.activeYear || masterConfig.academicYears[0] || '2026';
 
   // ==================== SMS STATES ====================
-  const [smsTab, setSmsTab] = useState<'compose' | 'templates'>('compose');
+  const [smsTab, setSmsTab] = useState<'compose' | 'templates'>(initialSmsTab || 'compose');
   const [channel, setChannel] = useState<'non-masking' | 'masking'>('non-masking');
   const [audienceType, setAudienceType] = useState<
     'all-students' | 'class-section' | 'all-staff' | 'manual'
-  >('all-students');
+  >(initialAudienceType || 'all-students');
+
+  useEffect(() => {
+    if (initialSmsTab) setSmsTab(initialSmsTab);
+  }, [initialSmsTab]);
+
+  useEffect(() => {
+    if (initialAudienceType) setAudienceType(initialAudienceType);
+  }, [initialAudienceType]);
   const [filterYear, setFilterYear] = useState(activeYear);
   const [filterDept, setFilterDept] = useState(masterConfig.departments[0] || '');
   const [filterClass, setFilterClass] = useState(masterConfig.classes[0] || '');
@@ -93,7 +107,11 @@ export const SmsAndAdmissionManager: React.FC<SmsAndAdmissionManagerProps> = ({
   const [newTplBody, setNewTplBody] = useState('');
 
   // ==================== ADMISSION STATES ====================
-  const [admTab, setAdmTab] = useState<'queue' | 'apply' | 'settings'>('queue');
+  const [admTab, setAdmTab] = useState<'queue' | 'apply' | 'settings'>(initialAdmTab || 'queue');
+
+  useEffect(() => {
+    if (initialAdmTab) setAdmTab(initialAdmTab);
+  }, [initialAdmTab]);
   const [admYear, setAdmYear] = useState(admissionConfig.academicYear || activeYear);
   const [applications, setApplications] = useState<AdmissionApplication[]>([]);
   const [loadingApps, setLoadingApps] = useState(false);
@@ -301,12 +319,14 @@ export const SmsAndAdmissionManager: React.FC<SmsAndAdmissionManagerProps> = ({
     e.preventDefault();
     if (!canEdit || !newTplTitle.trim() || !newTplBody.trim()) return;
     const nextCfg: SmsConfigPayload = {
+      ...smsConfig,
       templates: [
         ...smsConfig.templates,
         {
           id: `tpl_${Date.now().toString(36)}`,
           title: newTplTitle.trim(),
           body: newTplBody.trim(),
+          category: 'general',
         },
       ],
     };
@@ -331,6 +351,7 @@ export const SmsAndAdmissionManager: React.FC<SmsAndAdmissionManagerProps> = ({
   const handleDeleteTemplate = async (tplId: string) => {
     if (!canEdit) return;
     const nextCfg: SmsConfigPayload = {
+      ...smsConfig,
       templates: smsConfig.templates.filter((t) => t.id !== tplId),
     };
     setBusy(true);
@@ -492,9 +513,17 @@ export const SmsAndAdmissionManager: React.FC<SmsAndAdmissionManagerProps> = ({
     setBusy(true);
     setFeedback(null);
     try {
-      await saveAdmissionConfig(institute.id, currentUid, admSettingsDraft);
-      onAdmissionConfigUpdated(admSettingsDraft);
-      setAdmYear(admSettingsDraft.academicYear);
+      const mergedConfig: AdmissionConfigPayload = {
+        ...admissionConfig,
+        admissionOpen: admSettingsDraft.admissionOpen,
+        academicYear: admSettingsDraft.academicYear,
+        applicationFee: admSettingsDraft.applicationFee,
+        notice: admSettingsDraft.notice,
+        openClasses: admSettingsDraft.openClasses,
+      };
+      await saveAdmissionConfig(institute.id, currentUid, mergedConfig);
+      onAdmissionConfigUpdated(mergedConfig);
+      setAdmYear(mergedConfig.academicYear);
       setFeedback({ type: 'ok', text: 'Online admission portal settings saved.' });
     } catch (err) {
       setFeedback({

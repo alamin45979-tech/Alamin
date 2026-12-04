@@ -54,6 +54,8 @@ interface FeesManagerProps {
   onGoCollect: () => void;
   onGoSetup: () => void;
   onGoEnroll: () => void;
+  initialSetupTab?: 'mappings' | 'heads' | 'waivers';
+  initialCollectTab?: 'roster' | 'receipts';
 }
 
 function getTodayStr(): string {
@@ -77,11 +79,15 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
   onGoCollect,
   onGoSetup,
   onGoEnroll,
+  initialSetupTab,
+  initialCollectTab,
 }) => {
   const defaultYear = masterConfig.activeYear || masterConfig.academicYears[0] || '2026';
 
   // Setup state
-  const [setupTab, setSetupTab] = useState<'mappings' | 'heads' | 'waivers'>('mappings');
+  const [setupTab, setSetupTab] = useState<'mappings' | 'heads' | 'waivers'>(
+    initialSetupTab || 'mappings'
+  );
   const [newHeadName, setNewHeadName] = useState('');
   const [newHeadFreq, setNewHeadFreq] = useState<FeeFrequency>('Monthly');
 
@@ -99,7 +105,17 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
   const [waiverReason, setWaiverReason] = useState('Merit Scholarship');
 
   // Collect state
-  const [collectTab, setCollectTab] = useState<'roster' | 'receipts'>('roster');
+  const [collectTab, setCollectTab] = useState<'roster' | 'receipts'>(
+    initialCollectTab || 'roster'
+  );
+
+  useEffect(() => {
+    if (initialSetupTab) setSetupTab(initialSetupTab);
+  }, [initialSetupTab]);
+
+  useEffect(() => {
+    if (initialCollectTab) setCollectTab(initialCollectTab);
+  }, [initialCollectTab]);
   const [colYear, setColYear] = useState(defaultYear);
   const [colDept, setColDept] = useState(masterConfig.departments[0] || 'School');
   const [colClass, setColClass] = useState(masterConfig.classes[0] || 'Six');
@@ -184,9 +200,13 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
     setSaving(true);
     setFeedback(null);
     try {
-      await saveFeeConfig(institute.id, currentUid, nextConfig);
-      const nextStats = await syncInstituteFeeStats(institute, students, nextConfig);
-      onFeeConfigUpdated(nextConfig, nextStats);
+      const mergedConfig: FeeConfigPayload = {
+        ...feeConfig,
+        ...nextConfig,
+      };
+      await saveFeeConfig(institute.id, currentUid, mergedConfig);
+      const nextStats = await syncInstituteFeeStats(institute, students, mergedConfig);
+      onFeeConfigUpdated(mergedConfig, nextStats);
       setFeedback({ type: 'success', text: msg });
     } catch (err) {
       setFeedback({

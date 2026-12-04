@@ -39,6 +39,7 @@ interface HrOperationsManagerProps {
   canEdit: boolean;
   masterConfig: AcademicMasterPayload;
   staff: StaffMemberRecord[];
+  initialAttSubTab?: 'daily' | 'leave-apps' | 'leave-types';
   onGoStaffDirectory: () => void;
 }
 
@@ -61,12 +62,19 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
   canEdit,
   masterConfig,
   staff,
+  initialAttSubTab,
   onGoStaffDirectory,
 }) => {
   const defaultYear = masterConfig.activeYear || masterConfig.academicYears[0] || '2026';
 
   // Staff Attendance & Leave tabs
-  const [attSubTab, setAttSubTab] = useState<'daily' | 'leave-apps' | 'leave-types'>('daily');
+  const [attSubTab, setAttSubTab] = useState<'daily' | 'leave-apps' | 'leave-types'>(
+    initialAttSubTab || 'daily'
+  );
+
+  useEffect(() => {
+    if (initialAttSubTab) setAttSubTab(initialAttSubTab);
+  }, [initialAttSubTab]);
   const [attDate, setAttDate] = useState<string>(getTodayStr);
   const [attCategoryFilter, setAttCategoryFilter] = useState<'ALL' | StaffCategory>('ALL');
   const [records, setRecords] = useState<Record<string, AttendanceStatus>>({});
