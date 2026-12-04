@@ -643,7 +643,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
                         type="button"
                         onClick={handleSaveStaffAttendance}
                         disabled={saving || loadingAtt || activeStaff.length === 0}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
                       >
                         <Save className="w-3.5 h-3.5" />
                         <span>{saving ? 'Saving...' : 'Save Attendance'}</span>
@@ -696,7 +696,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
                   <button
                     type="button"
                     onClick={onGoStaffDirectory}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Enroll Staff &amp; Teachers</span>
@@ -867,7 +867,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
               <button
                 type="submit"
                 disabled={!canEdit || saving || activeStaff.length === 0}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Submit Staff Leave</span>
@@ -876,7 +876,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
 
             <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 flex items-center gap-2 text-xs font-bold text-slate-900">
-                <CalendarCheck className="w-4 h-4 text-[#0f8f7f]" />
+                <CalendarCheck className="w-4 h-4 text-[#2563eb]" />
                 <span>Staff Leave Applications ({applications.length})</span>
               </div>
               {applications.length === 0 ? (
@@ -966,7 +966,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
               className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 h-fit"
             >
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <ClipboardList className="w-4 h-4 text-[#0f8f7f]" />
+                <ClipboardList className="w-4 h-4 text-[#2563eb]" />
                 <span>Add Staff Leave Type</span>
               </div>
               <div>
@@ -996,7 +996,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
               <button
                 type="submit"
                 disabled={!canEdit || saving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Category</span>
@@ -1146,7 +1146,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
               type="button"
               onClick={handleSavePayroll}
               disabled={saving || loadingPayroll || entries.length === 0}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving...' : 'Save Payroll'}</span>
@@ -1165,7 +1165,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
             <button
               type="button"
               onClick={onGoStaffDirectory}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Go to Staff Directory</span>
@@ -1265,7 +1265,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
                       <button
                         type="button"
                         onClick={() => setPayslipEntry(e)}
-                        className="inline-flex items-center gap-1 text-[#0f8f7f] hover:underline font-semibold"
+                        className="inline-flex items-center gap-1 text-[#2563eb] hover:underline font-semibold"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>Slip</span>
@@ -1297,7 +1297,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
               <div className="text-center border-b border-slate-200 pb-3">
                 <div className="text-base font-bold text-slate-900">{institute.name}</div>
                 <div className="text-slate-500 mt-0.5">{institute.address}</div>
-                <div className="font-semibold text-[#0f8f7f] mt-1 font-mono-num">
+                <div className="font-semibold text-[#2563eb] mt-1 font-mono-num">
                   Salary Month: {payMonth}
                 </div>
               </div>
@@ -1345,7 +1345,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
                   </tr>
                   <tr className="bg-slate-50">
                     <td className="py-2.5 px-3 font-bold text-slate-900">Net Payable Amount</td>
-                    <td className="py-2.5 px-3 text-right font-mono-num font-bold text-sm text-[#0f8f7f]">
+                    <td className="py-2.5 px-3 text-right font-mono-num font-bold text-sm text-[#2563eb]">
                       ৳{payslipEntry.netPay.toLocaleString()}
                     </td>
                   </tr>
@@ -1361,7 +1361,7 @@ export const HrOperationsManager: React.FC<HrOperationsManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Payslip</span>

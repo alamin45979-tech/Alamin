@@ -565,7 +565,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
 
     return (
       <div className="relative">
-        <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+        <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
           {tx(labelEn, labelBn)}
         </label>
         <button
@@ -578,22 +578,22 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
           }}
           className={`w-full min-h-[42px] px-3 py-2 text-left text-xs rounded-lg border bg-white flex items-center justify-between gap-2 transition-colors ${
             isOpen
-              ? 'border-[#0f8f7f] ring-2 ring-[#0f8f7f]/15'
-              : 'border-[#b9ddd5] hover:border-[#0f8f7f]'
+              ? 'border-[#2563eb] ring-2 ring-[#2563eb]/15'
+              : 'border-[#bfdbfe] hover:border-[#2563eb]'
           } ${!canEdit ? 'opacity-65 cursor-not-allowed bg-slate-50' : ''}`}
         >
-          <span className={`truncate ${displayValue ? 'text-[#12343a] font-medium' : 'text-slate-400'}`}>
+          <span className={`truncate ${displayValue ? 'text-[#0f172a] font-medium' : 'text-slate-400'}`}>
             {displayValue || tx(placeholderEn, placeholderBn)}
           </span>
           <ChevronDown
-            className={`w-4 h-4 text-[#0f8f7f] shrink-0 transition-transform ${
+            className={`w-4 h-4 text-[#2563eb] shrink-0 transition-transform ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
         </button>
 
         {isOpen && (
-          <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-[#b9ddd5] rounded-xl shadow-lg overflow-hidden">
+          <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-[#bfdbfe] rounded-xl shadow-lg overflow-hidden">
             <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
               {options.map((opt) => {
                 const selected = activeValues.includes(opt);
@@ -604,7 +604,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                     onClick={() => handleSelectOption(field, opt)}
                     className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 transition-colors ${
                       selected
-                        ? 'bg-[#e7f6f3] text-[#05524b] font-semibold'
+                        ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold'
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -613,14 +613,14 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                       <span
                         className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                           selected
-                            ? 'bg-[#0f8f7f] border-[#0f8f7f] text-white'
+                            ? 'bg-[#2563eb] border-[#2563eb] text-white'
                             : 'border-slate-300 bg-white'
                         }`}
                       >
                         {selected && <Check className="w-3 h-3" />}
                       </span>
                     ) : (
-                      selected && <Check className="w-3.5 h-3.5 text-[#0f8f7f] shrink-0" />
+                      selected && <Check className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />
                     )}
                   </button>
                 );
@@ -628,7 +628,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
             </div>
 
             {canEdit && (
-              <div className="border-t border-[#cde7e1] bg-[#f7fbfa] p-2">
+              <div className="border-t border-[#dbeafe] bg-[#f8fafc] p-2">
                 {addingInlineFor === field ? (
                   <div className="flex items-center gap-1.5">
                     <input
@@ -643,13 +643,13 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                       }}
                       autoFocus
                       placeholder={tx('Type name...', 'নাম লিখুন...')}
-                      className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-[#b9ddd5] rounded-md bg-white focus:outline-none focus:border-[#0f8f7f]"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-[#bfdbfe] rounded-md bg-white focus:outline-none focus:border-[#2563eb]"
                     />
                     <button
                       type="button"
                       disabled={saving || !inlineNewVal.trim()}
                       onClick={() => handleCreateInlineOption(field)}
-                      className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-50 rounded-md whitespace-nowrap"
+                      className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-50 rounded-md whitespace-nowrap"
                     >
                       {tx('Add', 'যোগ')}
                     </button>
@@ -661,7 +661,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                       setAddingInlineFor(field);
                       setInlineNewVal('');
                     }}
-                    className="w-full px-2 py-1.5 text-xs font-semibold text-[#0f8f7f] hover:bg-[#e7f6f3] rounded-md flex items-center gap-1.5"
+                    className="w-full px-2 py-1.5 text-xs font-semibold text-[#2563eb] hover:bg-[#eff6ff] rounded-md flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{tx('Add new', 'নতুন যোগ করুন')}</span>
@@ -687,8 +687,8 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
       )}
 
       {/* Card 1: Department Mapping */}
-      <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-visible shadow-xs">
-        <div className="px-5 py-3.5 border-b border-[#d7ece7] bg-gradient-to-r from-[#03312f] to-[#0f8f7f] rounded-t-xl flex items-center justify-between">
+      <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
+        <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] rounded-t-xl flex items-center justify-between">
           <h2 className="text-sm font-bold text-white">
             {tx('Department Mapping', 'ডিপার্টমেন্ট ম্যাপিং')}
           </h2>
@@ -750,7 +750,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
             <button
               type="submit"
               disabled={!canEdit || saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-50 rounded-lg shadow-xs transition-opacity whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-50 rounded-lg shadow-xs transition-opacity whitespace-nowrap shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{saving ? tx('Submitting...', 'সংরক্ষণ হচ্ছে...') : tx('Submit', 'সাবমিট করুন')}</span>
@@ -760,9 +760,9 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
       </section>
 
       {/* Card 2: Class Serial */}
-      <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-        <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa]">
-          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+      <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+        <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
+          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
             {tx('Class Serial', 'শ্রেণির সিরিয়াল')}
           </div>
 
@@ -770,7 +770,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
             type="button"
             disabled={!canEdit || saving || checkedSerialKeys.length === 0}
             onClick={handleUpdateSerial}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-opacity whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-opacity whitespace-nowrap shrink-0"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{tx('Update Serial', 'সিরিয়াল আপডেট করুন')}</span>
@@ -780,7 +780,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+              <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                 <th className="py-3 px-4 w-10">
                   <input
                     type="checkbox"
@@ -788,7 +788,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                     onChange={toggleAllSerial}
                     disabled={!canEdit || uniqueClassPairs.length === 0}
                     aria-label={tx('Select all class serial rows', 'সব শ্রেণির সিরিয়াল নির্বাচন করুন')}
-                    className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f] cursor-pointer"
+                    className="w-4 h-4 rounded border-slate-300 accent-[#2563eb] cursor-pointer"
                   />
                 </th>
                 <th className="py-3 px-4">{tx('Department', 'ডিপার্টমেন্ট')}</th>
@@ -803,7 +803,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                 return (
                   <tr
                     key={pair.key}
-                    className={`transition-colors ${isChecked ? 'bg-[#f1faf8]' : 'hover:bg-slate-50'}`}
+                    className={`transition-colors ${isChecked ? 'bg-[#f0f7ff]' : 'hover:bg-slate-50'}`}
                   >
                     <td className="py-2.5 px-4">
                       <input
@@ -812,7 +812,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                         onChange={() => toggleSerialRow(pair.key)}
                         disabled={!canEdit}
                         aria-label={`${pair.department} ${pair.className}`}
-                        className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f] cursor-pointer"
+                        className="w-4 h-4 rounded border-slate-300 accent-[#2563eb] cursor-pointer"
                       />
                     </td>
                     <td className="py-2.5 px-4 font-semibold text-slate-900">{pair.department}</td>
@@ -833,7 +833,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                         placeholder={tx('Serial', 'সিরিয়াল')}
                         className={`w-28 h-9 px-3 text-xs font-mono tabular-nums rounded-lg border transition-colors focus:outline-none ${
                           isChecked && canEdit
-                            ? 'bg-white border-[#0f8f7f] text-slate-900'
+                            ? 'bg-white border-[#2563eb] text-slate-900'
                             : 'bg-slate-100 border-slate-200 text-slate-500 cursor-default'
                         }`}
                       />
@@ -857,9 +857,9 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
       </section>
 
       {/* Card 3: Class Details Map */}
-      <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-        <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa]">
-          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+      <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+        <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
+          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
             {tx('Class Details Map', 'শ্রেণি বিস্তারিত ম্যাপিং')}
           </div>
 
@@ -869,7 +869,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
               onChange={(e) => setBulkAction(e.target.value as 'enable' | 'disable' | 'delete')}
               disabled={!canEdit || checkedDetailIds.length === 0}
               aria-label={tx('Bulk action selector', 'একত্রে পদক্ষেপ নির্বাচন')}
-              className="h-9 px-3 text-xs font-medium border border-[#b9ddd5] rounded-lg bg-white text-slate-700 disabled:opacity-50"
+              className="h-9 px-3 text-xs font-medium border border-[#bfdbfe] rounded-lg bg-white text-slate-700 disabled:opacity-50"
             >
               <option value="enable">{tx('Enable Selected', 'সক্রিয় করুন')}</option>
               <option value="disable">{tx('Disable Selected', 'নিষ্ক্রিয় করুন')}</option>
@@ -880,7 +880,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
               type="button"
               disabled={!canEdit || saving || checkedDetailIds.length === 0}
               onClick={handleApplyBulk}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-opacity whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-opacity whitespace-nowrap shrink-0"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{tx('Apply', 'প্রয়োগ করুন')}</span>
@@ -891,7 +891,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+              <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                 <th className="py-3 px-4 w-10">
                   <input
                     type="checkbox"
@@ -899,7 +899,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                     onChange={toggleAllDetails}
                     disabled={!canEdit || sortedDetailRows.length === 0}
                     aria-label={tx('Select all class detail rows', 'সব বিস্তারিত সারি নির্বাচন করুন')}
-                    className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f] cursor-pointer"
+                    className="w-4 h-4 rounded border-slate-300 accent-[#2563eb] cursor-pointer"
                   />
                 </th>
                 <th className="py-3 px-4">{tx('Department', 'ডিপার্টমেন্ট')}</th>
@@ -921,7 +921,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                       !row.active
                         ? 'bg-slate-50/80 text-slate-400'
                         : isChecked
-                          ? 'bg-[#f1faf8]'
+                          ? 'bg-[#f0f7ff]'
                           : 'hover:bg-slate-50'
                     }`}
                   >
@@ -932,7 +932,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                         onChange={() => toggleDetailRow(row.id)}
                         disabled={!canEdit}
                         aria-label={`${row.department} ${row.className} ${row.sections.join(', ')}`}
-                        className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f] cursor-pointer"
+                        className="w-4 h-4 rounded border-slate-300 accent-[#2563eb] cursor-pointer"
                       />
                     </td>
                     <td className="py-3 px-4 font-semibold">
@@ -961,7 +961,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                           onClick={() => openGroupsModal(row)}
                           title={tx('View groups', 'গ্রুপ দেখুন ও সম্পাদনা করুন')}
                           aria-label="View groups"
-                          className="p-1.5 rounded-md text-teal-700 hover:bg-teal-50 transition-colors"
+                          className="p-1.5 rounded-md text-blue-700 hover:bg-blue-50 transition-colors"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
@@ -1019,8 +1019,8 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
       {/* View / Edit Groups Modal */}
       {groupsModalRow && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#b9ddd5] rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white flex items-center justify-between">
+          <div className="bg-white border border-[#bfdbfe] rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white flex items-center justify-between">
               <h3 className="text-sm font-bold">
                 {tx('Mapped Class Groups', 'ম্যাপ করা শ্রেণির গ্রুপসমূহ')}
               </h3>
@@ -1060,12 +1060,12 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                         onClick={() => toggleGroupInModal(grp)}
                         className={`px-3 py-2 text-xs font-medium rounded-lg border flex items-center justify-between transition-colors ${
                           checked
-                            ? 'bg-[#e7f6f3] border-[#0f8f7f] text-[#05524b] font-semibold'
+                            ? 'bg-[#eff6ff] border-[#2563eb] text-[#1e3a8a] font-semibold'
                             : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
                         <span className="truncate">{grp}</span>
-                        {checked && <Check className="w-3.5 h-3.5 text-[#0f8f7f] shrink-0" />}
+                        {checked && <Check className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />}
                       </button>
                     );
                   })}
@@ -1085,7 +1085,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={handleSaveGroupsModal}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                   >
                     {tx('Save Groups', 'গ্রুপ সংরক্ষণ করুন')}
                   </button>

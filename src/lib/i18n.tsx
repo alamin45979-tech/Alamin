@@ -81,7 +81,7 @@ export const LanguageToggle: React.FC<{
           type="button"
           onClick={() => setLang('en')}
           className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            lang === 'en' ? 'bg-white text-[#03312f]' : 'text-white/90 hover:text-white'
+            lang === 'en' ? 'bg-white text-[#0f1f3d]' : 'text-white/90 hover:text-white'
           }`}
         >
           EN
@@ -90,7 +90,7 @@ export const LanguageToggle: React.FC<{
           type="button"
           onClick={() => setLang('bn')}
           className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            lang === 'bn' ? 'bg-white text-[#03312f]' : 'text-white/90 hover:text-white'
+            lang === 'bn' ? 'bg-white text-[#0f1f3d]' : 'text-white/90 hover:text-white'
           }`}
         >
           বাংলা
@@ -103,16 +103,16 @@ export const LanguageToggle: React.FC<{
     <div
       role="group"
       aria-label="Language switcher"
-      className="inline-flex items-center p-0.5 rounded-lg bg-[#edf7f5] border border-[#cde7e1] shrink-0"
+      className="inline-flex items-center p-0.5 rounded-lg bg-[#eff6ff] border border-[#dbeafe] shrink-0"
     >
-      <Globe className="w-3.5 h-3.5 text-[#0f8f7f] ml-1.5 mr-1 shrink-0" />
+      <Globe className="w-3.5 h-3.5 text-[#2563eb] ml-1.5 mr-1 shrink-0" />
       <button
         type="button"
         onClick={() => setLang('en')}
         className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
           lang === 'en'
-            ? 'bg-white text-[#075a54] shadow-sm border border-[#b9ddd5]/70'
-            : 'text-slate-600 hover:text-[#12343a]'
+            ? 'bg-white text-[#1e3a8a] shadow-sm border border-[#bfdbfe]/70'
+            : 'text-slate-600 hover:text-[#0f172a]'
         }`}
       >
         EN
@@ -122,8 +122,8 @@ export const LanguageToggle: React.FC<{
         onClick={() => setLang('bn')}
         className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
           lang === 'bn'
-            ? 'bg-white text-[#075a54] shadow-sm border border-[#b9ddd5]/70'
-            : 'text-slate-600 hover:text-[#12343a]'
+            ? 'bg-white text-[#1e3a8a] shadow-sm border border-[#bfdbfe]/70'
+            : 'text-slate-600 hover:text-[#0f172a]'
         }`}
       >
         বাংলা

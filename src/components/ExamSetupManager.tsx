@@ -275,7 +275,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
           <button
             type="button"
             onClick={onGoMarks}
-            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors whitespace-nowrap"
+            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors whitespace-nowrap"
           >
             Go to Mark Input
           </button>
@@ -316,7 +316,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Annual Examination 2026"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#0f8f7f]"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#2563eb]"
                 />
               </div>
 
@@ -420,7 +420,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
                   type="checkbox"
                   checked={active}
                   onChange={(e) => setActive(e.target.checked)}
-                  className="rounded border-slate-300 text-[#0f8f7f] focus:ring-[#0f8f7f]"
+                  className="rounded border-slate-300 text-[#2563eb] focus:ring-[#2563eb]"
                 />
                 <span>Active for mark entry &amp; dashboard summary</span>
               </label>
@@ -428,7 +428,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors disabled:opacity-50"
               >
                 {editingId ? <Save className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                 <span>{saving ? 'Saving...' : editingId ? 'Update Exam Term' : 'Add Exam Term'}</span>
@@ -444,7 +444,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
           >
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#0f8f7f]" />
+                <Calendar className="w-4 h-4 text-[#2563eb]" />
                 <h2 className="text-sm font-bold text-slate-900">Configured Examinations</h2>
               </div>
               <span className="text-xs text-slate-500 font-mono-num">{exams.length} terms</span>
@@ -529,7 +529,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => startEdit(term)}
-                                  className="p-1 text-slate-500 hover:text-[#0f8f7f]"
+                                  className="p-1 text-slate-500 hover:text-[#2563eb]"
                                   title="Edit exam term"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
@@ -572,7 +572,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
                 onClick={() => handleSwitchScale('gpa5')}
                 className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
                   gradingScale === 'gpa5'
-                    ? 'bg-[#0f8f7f] text-white border-[#0f8f7f]'
+                    ? 'bg-[#2563eb] text-white border-[#2563eb]'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -584,7 +584,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
                 onClick={() => handleSwitchScale('cgpa4')}
                 className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
                   gradingScale === 'cgpa4'
-                    ? 'bg-[#0f8f7f] text-white border-[#0f8f7f]'
+                    ? 'bg-[#2563eb] text-white border-[#2563eb]'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -656,7 +656,7 @@ export const ExamSetupManager: React.FC<ExamSetupManagerProps> = ({
                     `Saved ${gradingScale === 'cgpa4' ? 'CGPA 4.00' : 'GPA 5.00'} grading rules.`
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Save Grading Rules'}</span>

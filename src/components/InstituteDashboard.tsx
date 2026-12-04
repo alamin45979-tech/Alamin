@@ -74,7 +74,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
       {/* Dashboard Overview Banner */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-[#0f8f7f] flex flex-wrap items-center gap-2">
+          <div className="text-xs font-medium text-[#2563eb] flex flex-wrap items-center gap-2">
             <span>{tx('Operational Analytics', 'কার্যক্রম ও পরিসংখ্যান')}</span>
             <span aria-hidden="true" className="text-slate-300">
               ·
@@ -111,7 +111,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
             <span className="text-xs font-medium text-slate-500">
               {tx('Total Students', 'মোট শিক্ষার্থী')}
             </span>
-            <GraduationCap className="w-4 h-4 text-[#0f8f7f]" />
+            <GraduationCap className="w-4 h-4 text-[#2563eb]" />
           </div>
           <div className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
             {stats.totalStudents}
@@ -185,7 +185,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('ms-class-mapping')}
-              className="text-xs font-semibold text-[#0f8f7f] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#2563eb] hover:underline whitespace-nowrap"
             >
               {tx('Configure', 'সেটআপ')}
             </button>
@@ -229,7 +229,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('att-take')}
-              className="text-xs font-semibold text-[#0f8f7f] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#2563eb] hover:underline whitespace-nowrap"
             >
               {tx('Mark Today', 'হাজিরা নিন')}
             </button>
@@ -240,12 +240,12 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
               <span className="font-semibold text-slate-700">
                 {tx("Today's Attendance Rate", 'আজকের উপস্থিতির হার')}
               </span>
-              <span className="font-mono-num font-bold text-[#0f8f7f]">
+              <span className="font-mono-num font-bold text-[#2563eb]">
                 {attTotal > 0 ? `${attRate}%` : tx('Not Marked', 'নেওয়া হয়নি')}
               </span>
             </div>
             <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
-              <div className="h-full bg-[#0f8f7f]" style={{ width: `${attRate}%` }} />
+              <div className="h-full bg-[#2563eb]" style={{ width: `${attRate}%` }} />
             </div>
             <div className="grid grid-cols-4 gap-1 text-[11px] pt-1 text-slate-600 tabular-nums">
               <span>
@@ -287,7 +287,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
                 <span className="font-mono-num text-slate-800">{femalePct}%</span>
               </div>
               <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full bg-[#0f8f7f]" style={{ width: `${femalePct}%` }} />
+                <div className="h-full bg-[#2563eb]" style={{ width: `${femalePct}%` }} />
               </div>
             </div>
           </div>
@@ -307,7 +307,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('ms-academic-calendar')}
-              className="text-xs font-semibold text-[#0f8f7f] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#2563eb] hover:underline whitespace-nowrap"
             >
               {tx('Manage', 'পরিচালনা')}
             </button>
@@ -348,9 +348,9 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('stu-enrollment')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
-            <UserPlus className="w-4 h-4 text-[#0f8f7f] mb-2" />
+            <UserPlus className="w-4 h-4 text-[#2563eb] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
               {tx('Student Enrollment', 'শিক্ষার্থী ভর্তি')}
             </div>
@@ -362,7 +362,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('stu-directory')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <GraduationCap className="w-4 h-4 text-[#1e3a8a] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -376,7 +376,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('att-take')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <ClipboardCheck className="w-4 h-4 text-emerald-600 mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -390,9 +390,9 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('hr-staff')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
-            <UserCheck className="w-4 h-4 text-[#0f8f7f] mb-2" />
+            <UserCheck className="w-4 h-4 text-[#2563eb] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
               {tx('Staff & Teachers', 'শিক্ষক ও স্টাফ')}
             </div>
@@ -404,7 +404,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('hr-payroll')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <Banknote className="w-4 h-4 text-emerald-600 mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -418,9 +418,9 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('exam-setup')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
-            <Award className="w-4 h-4 text-[#0f8f7f] mb-2" />
+            <Award className="w-4 h-4 text-[#2563eb] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
               {tx('Exam & Grading Scale', 'পরীক্ষা ও গ্রেডিং')}
             </div>
@@ -432,7 +432,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('exam-marks')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <Sliders className="w-4 h-4 text-[#1e3a8a] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -446,7 +446,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('exam-reports')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <FileSpreadsheet className="w-4 h-4 text-violet-600 mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -460,9 +460,9 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('fee-setup')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
-            <Wallet className="w-4 h-4 text-[#0f8f7f] mb-2" />
+            <Wallet className="w-4 h-4 text-[#2563eb] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
               {tx('Fee Mapping & Waiver', 'ফি সেটআপ ও ছাড়')}
             </div>
@@ -474,7 +474,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('fee-collect')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <CreditCard className="w-4 h-4 text-emerald-600 mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -488,7 +488,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('acc-voucher')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <Landmark className="w-4 h-4 text-[#1e3a8a] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -502,7 +502,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('acc-reports')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <Banknote className="w-4 h-4 text-emerald-700 mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -516,9 +516,9 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('routine-manage')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
-            <Calendar className="w-4 h-4 text-[#0f8f7f] mb-2" />
+            <Calendar className="w-4 h-4 text-[#2563eb] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
               {tx('Class & Exam Routine', 'ক্লাস ও পরীক্ষার রুটিন')}
             </div>
@@ -530,7 +530,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('layout-cards')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <FileCheck2 className="w-4 h-4 text-[#1e3a8a] mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -544,7 +544,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('msg-sms')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <Send className="w-4 h-4 text-emerald-600 mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -558,7 +558,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('adm-online')}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#0f8f7f] hover:bg-teal-50/30 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-200 hover:border-[#2563eb] hover:bg-blue-50/30 transition-colors"
           >
             <FilePlus2 className="w-4 h-4 text-violet-600 mb-2" />
             <div className="text-sm font-semibold text-slate-900">
@@ -583,7 +583,7 @@ export const InstituteDashboard: React.FC<InstituteDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('help-subscription')}
-            className="font-semibold text-[#0f8f7f] hover:underline"
+            className="font-semibold text-[#2563eb] hover:underline"
           >
             {tx('View Subscription Details', 'প্যাকেজের বিস্তারিত দেখুন')}
           </button>

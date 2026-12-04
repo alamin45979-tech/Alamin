@@ -222,12 +222,12 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
               className="w-20 h-20 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
             />
           ) : (
-            <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-[#03312f] to-[#0f8f7f] text-white font-bold text-2xl flex items-center justify-center shrink-0 tracking-tight">
+            <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-[#0f1f3d] to-[#2563eb] text-white font-bold text-2xl flex items-center justify-center shrink-0 tracking-tight">
               {institute.logoInitials}
             </div>
           )}
           <div className="min-w-0 space-y-1.5">
-            <div className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-[11px] font-bold font-mono-num text-[#0f8f7f] tracking-wide">
+            <div className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[11px] font-bold font-mono-num text-[#2563eb] tracking-wide">
               {tx('ID:', 'আইডি:')} {institute.code}
             </div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug break-words">
@@ -253,10 +253,10 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
               src={resolvedUserPhoto}
               alt={currentDisplayName}
               referrerPolicy="no-referrer"
-              className="w-14 h-14 rounded-full object-cover border border-teal-200 bg-white shrink-0"
+              className="w-14 h-14 rounded-full object-cover border border-blue-200 bg-white shrink-0"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-teal-50 border border-teal-200 text-[#03312f] font-bold text-base flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-200 text-[#0f1f3d] font-bold text-base flex items-center justify-center shrink-0">
               {userInitials}
             </div>
           )}
@@ -264,7 +264,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
             <div className="text-base font-bold text-slate-900 truncate">
               {currentDisplayName}
             </div>
-            <div className="text-xs font-medium text-[#0f8f7f] flex items-center gap-1.5">
+            <div className="text-xs font-medium text-[#2563eb] flex items-center gap-1.5">
               <UserIcon className="w-3.5 h-3.5 shrink-0" />
               <span>{roleLabel}</span>
             </div>
@@ -283,7 +283,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
           onClick={() => canAccessSms && onNavigate('msg-sms')}
           disabled={!canAccessSms}
           className={`text-left bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4 transition-colors ${
-            canAccessSms ? 'hover:border-[#0f8f7f] cursor-pointer' : 'cursor-default'
+            canAccessSms ? 'hover:border-[#2563eb] cursor-pointer' : 'cursor-default'
           }`}
         >
           <div className="w-12 h-12 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
@@ -307,7 +307,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
           onClick={() => canAccessSms && onNavigate('msg-sms')}
           disabled={!canAccessSms}
           className={`text-left bg-white border border-slate-200 rounded-xl p-5 flex items-center justify-between gap-4 transition-colors ${
-            canAccessSms ? 'hover:border-[#0f8f7f] cursor-pointer' : 'cursor-default'
+            canAccessSms ? 'hover:border-[#2563eb] cursor-pointer' : 'cursor-default'
           }`}
         >
           <div className="flex items-center gap-4 min-w-0">
@@ -339,7 +339,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
           {/* Calendar Header */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <CalendarIcon className="w-4 h-4 text-[#0f8f7f]" />
+              <CalendarIcon className="w-4 h-4 text-[#2563eb]" />
               <h2 className="text-base font-bold text-slate-900">
                 {tx('Academic Calendar', 'একাডেমিক ক্যালেন্ডার')}
               </h2>
@@ -349,7 +349,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('ms-academic-calendar')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0f8f7f] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2563eb] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 <span>{tx('Configure', 'সেটআপ করুন')}</span>
@@ -478,9 +478,9 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
                     labelText = holiday.title;
                     labelColor = 'bg-orange-100 text-orange-800';
                   } else if (holiday?.type === 'Event') {
-                    cellBg = 'bg-teal-50/60';
+                    cellBg = 'bg-blue-50/60';
                     labelText = holiday.title;
-                    labelColor = 'bg-teal-100 text-teal-800';
+                    labelColor = 'bg-blue-100 text-blue-800';
                   } else if (isWeekend) {
                     cellBg = 'bg-rose-50/60';
                     labelText = tx('Weekend Holiday', 'সাপ্তাহিক ছুটি');
@@ -491,13 +491,13 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
                     <div
                       key={cell.iso}
                       className={`min-h-[64px] sm:min-h-[70px] p-1.5 border-r border-b border-slate-100 flex flex-col justify-between ${cellBg} ${
-                        isToday ? 'ring-2 ring-inset ring-[#0f8f7f]' : ''
+                        isToday ? 'ring-2 ring-inset ring-[#2563eb]' : ''
                       }`}
                       title={`${cell.iso} · ${labelText}`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         {isToday ? (
-                          <span className="text-[10px] font-bold text-[#0f8f7f] tracking-tight">
+                          <span className="text-[10px] font-bold text-[#2563eb] tracking-tight">
                             {tx('TODAY', 'আজ')}
                           </span>
                         ) : (
@@ -505,7 +505,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
                         )}
                         <span
                           className={`text-xs font-semibold tabular-nums font-mono-num ${
-                            isToday ? 'text-[#0f8f7f] font-bold' : 'text-slate-700'
+                            isToday ? 'text-[#2563eb] font-bold' : 'text-slate-700'
                           }`}
                         >
                           {cell.day}
@@ -534,7 +534,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
                     onClick={() => setViewMonth(idx)}
                     className={`py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap ${
                       isSelected
-                        ? 'bg-[#0f8f7f] text-white border-[#0f8f7f]'
+                        ? 'bg-[#2563eb] text-white border-[#2563eb]'
                         : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900'
                     }`}
                   >
@@ -549,7 +549,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
         {/* Monthly Events Sidebar Card (Matches Reference Home) */}
         <div className="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <CalendarIcon className="w-4 h-4 text-[#0f8f7f]" />
+            <CalendarIcon className="w-4 h-4 text-[#2563eb]" />
             <h2 className="text-base font-bold text-slate-900">
               {tx('Monthly Events', 'মাসিক ইভেন্ট ও ছুটি')}
             </h2>

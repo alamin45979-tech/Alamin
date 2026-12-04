@@ -562,7 +562,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
               className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 h-fit"
             >
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <UserCheck className="w-4 h-4 text-[#0f8f7f]" />
+                <UserCheck className="w-4 h-4 text-[#2563eb]" />
                 <span>Assign Class Teacher</span>
               </div>
 
@@ -664,7 +664,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
               <button
                 type="submit"
                 disabled={!canEdit || saving || activeTeachersAndStaff.length === 0}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Save Class Teacher'}</span>
@@ -733,7 +733,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
               className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 h-fit"
             >
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <BookUser className="w-4 h-4 text-[#0f8f7f]" />
+                <BookUser className="w-4 h-4 text-[#2563eb]" />
                 <span>Assign Subject Teacher</span>
               </div>
 
@@ -806,7 +806,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
               <button
                 type="submit"
                 disabled={!canEdit || saving || activeTeachersAndStaff.length === 0}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Map Subject Teacher'}</span>
@@ -900,7 +900,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-4">
           <div className="text-xs text-slate-500">Active Teachers</div>
-          <div className="text-2xl font-bold text-[#0f8f7f] mt-1 tabular-nums">
+          <div className="text-2xl font-bold text-[#2563eb] mt-1 tabular-nums">
             {metrics.teacherCount}
           </div>
           <div className="text-[11px] text-slate-500 mt-0.5">Faculty members</div>
@@ -953,7 +953,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Staff / Teacher</span>
@@ -1021,7 +1021,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Enroll First Staff Member</span>
@@ -1055,7 +1055,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
                             className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0 bg-white"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-teal-50 border border-teal-200 text-[#03312f] font-bold text-[11px] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-[#0f1f3d] font-bold text-[11px] flex items-center justify-center shrink-0">
                             {rec.name
                               .trim()
                               .split(/\s+/)
@@ -1110,7 +1110,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
                         <button
                           type="button"
                           onClick={() => openEditModal(rec)}
-                          className="inline-flex items-center gap-1 text-slate-700 hover:text-[#0f8f7f] font-medium"
+                          className="inline-flex items-center gap-1 text-slate-700 hover:text-[#2563eb] font-medium"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit</span>
@@ -1153,7 +1153,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
                     className="w-14 h-14 rounded-full object-cover border border-slate-200 bg-white shrink-0"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-teal-50 border border-teal-200 text-[#03312f] font-bold text-base flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-200 text-[#0f1f3d] font-bold text-base flex items-center justify-center shrink-0">
                     {(formState.name || 'HR')
                       .trim()
                       .split(/\s+/)
@@ -1175,7 +1175,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
                     )}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg cursor-pointer transition-colors">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg cursor-pointer transition-colors">
                       <Camera className="w-3.5 h-3.5" />
                       <span>
                         {processingPhoto
@@ -1391,7 +1391,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-[#0f8f7f] hover:bg-[#0d7a6c] text-white rounded-lg font-semibold disabled:opacity-50"
+                  className="px-5 py-2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-lg font-semibold disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : editingId ? 'Update Staff' : 'Save Staff'}
                 </button>

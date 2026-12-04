@@ -352,7 +352,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
       <div className="bg-white border border-slate-200 rounded-xl p-6 max-w-3xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-teal-50 text-[#0f8f7f] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center shrink-0">
               <Building2 className="w-5 h-5" />
             </div>
             <div>
@@ -385,7 +385,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                   className="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#03312f] to-[#0f8f7f] text-white font-bold text-lg flex items-center justify-center shrink-0">
+                <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#0f1f3d] to-[#2563eb] text-white font-bold text-lg flex items-center justify-center shrink-0">
                   {profileForm.logoInitials || institute.logoInitials}
                 </div>
               )}
@@ -400,7 +400,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors whitespace-nowrap ${
                       canEdit ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
                     }`}
                   >
@@ -435,7 +435,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
             {/* Principal / User Profile Photo Guidance (Managed in HR Profile) */}
             <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/40 flex flex-col justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-teal-50 text-[#0f8f7f] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center shrink-0 mt-0.5">
                   <UserCheck className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -455,7 +455,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                   <button
                     type="button"
                     onClick={onGoHrProfile}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0f8f7f] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2563eb] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors whitespace-nowrap"
                   >
                     <span>{tx('Open HR Profile', 'HR প্রোফাইলে যান')}</span>
                   </button>
@@ -609,7 +609,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
               <button
                 type="submit"
                 disabled={saving || processingLogo}
-                className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>
@@ -633,7 +633,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
       {/* Top Default Active Academic Year Bar */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-teal-50 text-[#0f8f7f] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center shrink-0">
             <ListChecks className="w-5 h-5" />
           </div>
           <div>
@@ -670,7 +670,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
               type="button"
               disabled={saving || selectedActiveYear === masterConfig.activeYear}
               onClick={() => void handleSaveActiveYear()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{tx('Set Active Year', 'সেট করুন')}</span>
@@ -701,7 +701,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                   }}
                   className={`w-full flex items-center justify-between px-3 py-2.5 text-xs rounded-lg border transition-colors text-left ${
                     isSelected
-                      ? 'bg-[#0f8f7f] text-white border-[#0f8f7f] font-semibold'
+                      ? 'bg-[#2563eb] text-white border-[#2563eb] font-semibold'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
@@ -750,7 +750,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tx('Save Value', 'যোগ করুন')}</span>
@@ -794,7 +794,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                               type="text"
                               value={editingValue}
                               onChange={(e) => setEditingValue(e.target.value)}
-                              className="w-full max-w-xs px-2.5 py-1 text-xs border border-[#0f8f7f] rounded-md"
+                              className="w-full max-w-xs px-2.5 py-1 text-xs border border-[#2563eb] rounded-md"
                             />
                           ) : (
                             val
@@ -818,7 +818,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                                     type="button"
                                     disabled={saving}
                                     onClick={() => void handleSaveRename(idx)}
-                                    className="px-2 py-1 text-[11px] font-semibold text-white bg-[#0f8f7f] rounded"
+                                    className="px-2 py-1 text-[11px] font-semibold text-white bg-[#2563eb] rounded"
                                   >
                                     {tx('Update', 'আপডেট')}
                                   </button>
@@ -842,7 +842,7 @@ export const InstituteSetupSettings: React.FC<InstituteSetupSettingsProps> = ({
                                       setEditingIndex(idx);
                                       setEditingValue(val);
                                     }}
-                                    className="p-1.5 text-slate-600 hover:text-[#0f8f7f] hover:bg-teal-50 rounded"
+                                    className="p-1.5 text-slate-600 hover:text-[#2563eb] hover:bg-blue-50 rounded"
                                     aria-label={tx('Edit item', 'পরিবর্তন করুন')}
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />

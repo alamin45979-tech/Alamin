@@ -1002,19 +1002,19 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
   // Shared Student Search Filter Card (4.3, 4.4, 4.5)
   // =========================================================================
   const renderStudentFilterCard = () => (
-    <section className="bg-white border border-[#b9ddd5] rounded-xl p-5 shadow-xs">
+    <section className="bg-white border border-[#bfdbfe] rounded-xl p-5 shadow-xs">
       <form
         onSubmit={handleStudentFilterSearch}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end"
       >
         <div>
-          <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+          <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
             {tx('Academic Year', 'একাডেমিক বছর')} <span className="text-rose-500">*</span>
           </label>
           <select
             value={stuFilterYear}
             onChange={(e) => setStuFilterYear(e.target.value)}
-            className="w-full h-[42px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+            className="w-full h-[42px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
           >
             {masterConfig.academicYears.map((y) => (
               <option key={y} value={y}>
@@ -1025,13 +1025,13 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+          <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
             {tx('Department', 'ডিপার্টমেন্ট')} <span className="text-rose-500">*</span>
           </label>
           <select
             value={stuFilterDept}
             onChange={(e) => setStuFilterDept(e.target.value)}
-            className="w-full h-[42px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+            className="w-full h-[42px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
           >
             {masterConfig.departments.map((d) => (
               <option key={d} value={d}>
@@ -1042,13 +1042,13 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+          <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
             {tx('Class-Shift-Section', 'শ্রেণি-শিফট-শাখা')} <span className="text-rose-500">*</span>
           </label>
           <select
             value={stuComboKey}
             onChange={(e) => setStuComboKey(e.target.value)}
-            className="w-full h-[42px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+            className="w-full h-[42px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
           >
             {mappingCombos.length === 0 ? (
               <option value="">{tx('No mapped class found', 'কোনো ম্যাপিং পাওয়া যায়নি')}</option>
@@ -1063,13 +1063,13 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+          <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
             {tx('Group', 'গ্রুপ')} <span className="text-rose-500">*</span>
           </label>
           <select
             value={stuGroup}
             onChange={(e) => setStuGroup(e.target.value)}
-            className="w-full h-[42px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+            className="w-full h-[42px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
           >
             {availableGroupsForCombo.map((g) => (
               <option key={g} value={g}>
@@ -1083,7 +1083,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           <button
             type="submit"
             disabled={mappingCombos.length === 0}
-            className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#03312f] to-[#0f8f7f] hover:opacity-95 disabled:opacity-50 rounded-lg whitespace-nowrap"
+            className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] hover:opacity-95 disabled:opacity-50 rounded-lg whitespace-nowrap"
           >
             <Search className="w-3.5 h-3.5" />
             <span>{tx('Search', 'খুঁজুন')}</span>
@@ -1113,9 +1113,9 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
       {mode === 'ms-subjects' && (
         <>
           {/* Card 1: Add subjects to list + Request new subject */}
-          <section className="bg-white border border-[#b9ddd5] rounded-xl p-5 space-y-5 shadow-xs">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl p-5 space-y-5 shadow-xs">
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-[#0b3b38]">
+              <label className="block text-xs font-semibold text-[#0f172a]">
                 {tx('Add subjects to list', 'তালিকায় বিষয় যুক্ত করুন')}
               </label>
               <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
@@ -1124,7 +1124,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     type="button"
                     disabled={!canEdit}
                     onClick={() => setCatalogDropdownOpen((p) => !p)}
-                    className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs border border-[#b9ddd5] rounded-lg bg-white flex items-center justify-between gap-2 hover:border-[#0f8f7f] disabled:opacity-60"
+                    className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs border border-[#bfdbfe] rounded-lg bg-white flex items-center justify-between gap-2 hover:border-[#2563eb] disabled:opacity-60"
                   >
                     <span
                       className={`truncate ${
@@ -1142,11 +1142,11 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                             .join(', ')
                         : tx('Select Subjects', 'বিষয়সমূহ নির্বাচন করুন')}
                     </span>
-                    <ChevronDown className="w-4 h-4 text-[#0f8f7f] shrink-0" />
+                    <ChevronDown className="w-4 h-4 text-[#2563eb] shrink-0" />
                   </button>
 
                   {catalogDropdownOpen && (
-                    <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-[#b9ddd5] rounded-xl shadow-lg max-h-64 overflow-y-auto divide-y divide-slate-100">
+                    <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-[#bfdbfe] rounded-xl shadow-lg max-h-64 overflow-y-auto divide-y divide-slate-100">
                       {STANDARD_BOARD_SUBJECTS.map((sub) => {
                         const checked = selectedCatalogCodes.includes(sub.code);
                         const alreadyExists = subjectsConfig.items.some(
@@ -1164,7 +1164,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                               alreadyExists
                                 ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
                                 : checked
-                                  ? 'bg-[#e7f6f3] text-[#05524b] font-semibold'
+                                  ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold'
                                   : 'text-slate-700 hover:bg-slate-50'
                             }`}
                           >
@@ -1180,7 +1180,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                             <span
                               className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                                 checked || alreadyExists
-                                  ? 'bg-[#0f8f7f] border-[#0f8f7f] text-white'
+                                  ? 'bg-[#2563eb] border-[#2563eb] text-white'
                                   : 'border-slate-300 bg-white'
                               }`}
                             >
@@ -1197,7 +1197,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                   type="button"
                   disabled={!canEdit || saving || selectedCatalogCodes.length === 0}
                   onClick={handleEnlistSelected}
-                  className="inline-flex items-center justify-center gap-2 px-5 h-[42px] text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 h-[42px] text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tx('Enlist', 'তালিকাভুক্ত করুন')}</span>
@@ -1206,7 +1206,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
             </div>
 
             <div className="border-t border-slate-100 pt-4 space-y-3">
-              <div className="text-xs font-semibold text-[#0b3b38]">
+              <div className="text-xs font-semibold text-[#0f172a]">
                 {tx(
                   'Subject not found? Request new subject here.',
                   'বিষয় খুঁজে পাওয়া যাচ্ছে না? এখানে নতুন বিষয় যোগ করুন।'
@@ -1226,7 +1226,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     onChange={(e) => setReqSubjectName(e.target.value)}
                     disabled={!canEdit}
                     placeholder={tx('Subject Name', 'বিষয়ের নাম')}
-                    className="w-full h-[40px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white"
+                    className="w-full h-[40px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white"
                   />
                 </div>
                 <div>
@@ -1239,14 +1239,14 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     onChange={(e) => setReqSubjectCode(e.target.value)}
                     disabled={!canEdit}
                     placeholder={tx('Subject Code', 'বিষয় কোড')}
-                    className="w-full h-[40px] px-3 text-xs font-mono tabular-nums border border-[#b9ddd5] rounded-lg bg-white"
+                    className="w-full h-[40px] px-3 text-xs font-mono tabular-nums border border-[#bfdbfe] rounded-lg bg-white"
                   />
                 </div>
                 <div>
                   <button
                     type="submit"
                     disabled={!canEdit || saving}
-                    className="inline-flex items-center justify-center gap-2 px-5 h-[40px] text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-50 rounded-lg whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-2 px-5 h-[40px] text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-50 rounded-lg whitespace-nowrap"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{tx('Save', 'সংরক্ষণ করুন')}</span>
@@ -1257,10 +1257,10 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           </section>
 
           {/* Card 2: New Subject (New to subject list) */}
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa]">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
               <div>
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                   {tx('New Subject', 'নতুন বিষয়')}
                 </div>
                 <span className="ml-3 text-xs font-medium text-slate-600">
@@ -1277,7 +1277,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     (subjectsConfig.pendingNewSubjects || []).length === 0
                   }
                   onClick={handleSaveNewSubjectsList}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{tx('Save list', 'তালিকা সংরক্ষণ')}</span>
@@ -1311,7 +1311,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                    <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                       <th className="py-2.5 px-4">{tx('Subject Code', 'বিষয় কোড')}</th>
                       <th className="py-2.5 px-4">{tx('Subject Name', 'বিষয়ের নাম')}</th>
                       <th className="py-2.5 px-4 text-right">{tx('Action', 'অ্যাকশন')}</th>
@@ -1344,9 +1344,9 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           </section>
 
           {/* Card 3: Current Subjects */}
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Current Subjects', 'বর্তমান বিষয়সমূহ')}
               </div>
 
@@ -1361,14 +1361,14 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                       setCurrentPage(1);
                     }}
                     placeholder={tx('Keyword Search', 'শব্দ দিয়ে খুঁজুন')}
-                    className="h-9 pl-8 pr-3 text-xs border border-[#b9ddd5] rounded-lg bg-white w-48"
+                    className="h-9 pl-8 pr-3 text-xs border border-[#bfdbfe] rounded-lg bg-white w-48"
                   />
                 </div>
                 <button
                   type="button"
                   disabled={!canEdit || saving || subjectsConfig.items.length === 0}
                   onClick={handleUpdateShortNames}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{tx('Update Subject Short Name', 'সংক্ষিপ্ত নাম আপডেট')}</span>
@@ -1391,7 +1391,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                  <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                     <th className="py-3 px-4 w-10">
                       <input
                         type="checkbox"
@@ -1409,7 +1409,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                           }
                         }}
                         aria-label={tx('Select all visible subjects', 'দৃশ্যমান সব বিষয় নির্বাচন')}
-                        className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                        className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                       />
                     </th>
                     <th className="py-3 px-4">{tx('Subject Code', 'বিষয় কোড')}</th>
@@ -1435,7 +1435,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                               )
                             }
                             aria-label={sub.name}
-                            className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                            className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                           />
                         </td>
                         <td className="py-2.5 px-4 font-mono tabular-nums font-semibold text-slate-800">
@@ -1454,7 +1454,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                               }))
                             }
                             placeholder={tx('Short name', 'সংক্ষিপ্ত নাম')}
-                            className="w-full h-8 px-2.5 text-xs border border-[#cde7e1] rounded-md bg-white focus:outline-none focus:border-[#0f8f7f]"
+                            className="w-full h-8 px-2.5 text-xs border border-[#dbeafe] rounded-md bg-white focus:outline-none focus:border-[#2563eb]"
                           />
                         </td>
                         <td className="py-2.5 px-4 text-right">
@@ -1562,19 +1562,19 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
       {/* =================================================================== */}
       {mode === 'ms-subject-configure' && (
         <>
-          <section className="bg-white border border-[#b9ddd5] rounded-xl p-5 shadow-xs">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl p-5 shadow-xs">
             <form
               onSubmit={handleCfgSearch}
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
             >
               <div>
-                <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+                <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
                   {tx('Academic Year', 'একাডেমিক বছর')} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={cfgYear}
                   onChange={(e) => setCfgYear(e.target.value)}
-                  className="w-full h-[42px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+                  className="w-full h-[42px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
                 >
                   {masterConfig.academicYears.map((y) => (
                     <option key={y} value={y}>
@@ -1585,13 +1585,13 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+                <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
                   {tx('Department', 'ডিপার্টমেন্ট')} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={cfgDept}
                   onChange={(e) => setCfgDept(e.target.value)}
-                  className="w-full h-[42px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+                  className="w-full h-[42px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
                 >
                   {masterConfig.departments.map((d) => (
                     <option key={d} value={d}>
@@ -1602,13 +1602,13 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0b3b38] mb-1.5">
+                <label className="block text-xs font-semibold text-[#0f172a] mb-1.5">
                   {tx('Class', 'শ্রেণি')} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={cfgClass}
                   onChange={(e) => setCfgClass(e.target.value)}
-                  className="w-full h-[42px] px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+                  className="w-full h-[42px] px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
                 >
                   {cfgClassOptions.map((c) => (
                     <option key={c} value={c}>
@@ -1621,7 +1621,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               <div>
                 <button
                   type="submit"
-                  className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#03312f] to-[#0f8f7f] hover:opacity-95 rounded-lg whitespace-nowrap"
+                  className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] hover:opacity-95 rounded-lg whitespace-nowrap"
                 >
                   <Search className="w-3.5 h-3.5" />
                   <span>{tx('Search', 'খুঁজুন')}</span>
@@ -1631,10 +1631,10 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           </section>
 
           {/* Card 2: Subject Configuration */}
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-visible shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa] rounded-t-xl">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] rounded-t-xl">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Subject Configuration', 'বিষয় কনফিগারেশন')}
                 </div>
                 {searchedCfgFilter && (
@@ -1650,7 +1650,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                   type="button"
                   disabled={!canEdit || !searchedCfgFilter || activeConfiguredRows.length === 0}
                   onClick={() => setCopyModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#05524b] bg-[#e7f6f3] border border-[#b9ddd5] hover:bg-[#d8f1ec] disabled:opacity-45 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1e3a8a] bg-[#eff6ff] border border-[#bfdbfe] hover:bg-[#dbeafe] disabled:opacity-45 rounded-lg whitespace-nowrap"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>{tx('Copy To', 'কপি করুন')}</span>
@@ -1659,7 +1659,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                   type="button"
                   disabled={!canEdit || saving || !searchedCfgFilter || cfgDraftRows.length === 0}
                   onClick={handleApplyConfigEdits}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{tx('Apply', 'প্রয়োগ করুন')}</span>
@@ -1685,7 +1685,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     type="button"
                     disabled={!canEdit || !searchedCfgFilter}
                     onClick={() => setConfigDropdownOpen((p) => !p)}
-                    className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs border border-[#b9ddd5] rounded-lg bg-white flex items-center justify-between gap-2 disabled:opacity-55"
+                    className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs border border-[#bfdbfe] rounded-lg bg-white flex items-center justify-between gap-2 disabled:opacity-55"
                   >
                     <span className="truncate text-slate-700">
                       {selectedConfigAddIds.length > 0
@@ -1695,11 +1695,11 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                             'কনফিগারেশনে বিষয়সমূহ যুক্ত করুন'
                           )}
                     </span>
-                    <ChevronDown className="w-4 h-4 text-[#0f8f7f] shrink-0" />
+                    <ChevronDown className="w-4 h-4 text-[#2563eb] shrink-0" />
                   </button>
 
                   {configDropdownOpen && (
-                    <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-[#b9ddd5] rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
+                    <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-[#bfdbfe] rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
                       {availableSubjectsForConfig.length === 0 ? (
                         <div className="p-3 text-xs text-slate-500 text-center">
                           {tx('All active subjects are already configured.', 'সব সক্রিয় বিষয় ইতোমধ্যেই যুক্ত আছে।')}
@@ -1719,7 +1719,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                                 )
                               }
                               className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 ${
-                                checked ? 'bg-[#e7f6f3] text-[#05524b] font-semibold' : 'hover:bg-slate-50'
+                                checked ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold' : 'hover:bg-slate-50'
                               }`}
                             >
                               <span className="truncate">
@@ -1729,7 +1729,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                               <span
                                 className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                                   checked
-                                    ? 'bg-[#0f8f7f] border-[#0f8f7f] text-white'
+                                    ? 'bg-[#2563eb] border-[#2563eb] text-white'
                                     : 'border-slate-300 bg-white'
                                 }`}
                               >
@@ -1747,7 +1747,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                   type="button"
                   disabled={!canEdit || saving || !searchedCfgFilter || selectedConfigAddIds.length === 0}
                   onClick={handleAddSelectedToConfig}
-                  className="inline-flex items-center justify-center gap-2 px-4 h-[42px] text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-45 rounded-lg whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-4 h-[42px] text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-45 rounded-lg whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tx('Add Selected', 'নির্বাচিত যোগ করুন')}</span>
@@ -1760,7 +1760,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     value={cfgKeywordSearch}
                     onChange={(e) => setCfgKeywordSearch(e.target.value)}
                     placeholder={tx('Keyword Search', 'শব্দ দিয়ে খুঁজুন')}
-                    className="h-[42px] pl-8 pr-3 text-xs border border-[#b9ddd5] rounded-lg bg-white w-full md:w-48"
+                    className="h-[42px] pl-8 pr-3 text-xs border border-[#bfdbfe] rounded-lg bg-white w-full md:w-48"
                   />
                 </div>
               </div>
@@ -1793,7 +1793,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               <div className="overflow-x-auto border-t border-slate-200">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                    <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                       <th className="py-2.5 px-4">{tx('Code', 'কোড')}</th>
                       <th className="py-2.5 px-4">{tx('Subject Name', 'বিষয়ের নাম')}</th>
                       <th className="py-2.5 px-4">{tx('Type', 'ধরন')}</th>
@@ -1899,9 +1899,9 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           </section>
 
           {/* Card 3: Current Configuration */}
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] bg-[#f7fbfa]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Current Configuration', 'বর্তমান কনফিগারেশন')}
               </div>
             </div>
@@ -1909,7 +1909,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                  <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                     <th className="py-2.5 px-4">{tx('Academic Year', 'বছর')}</th>
                     <th className="py-2.5 px-4">{tx('Department', 'ডিপার্টমেন্ট')}</th>
                     <th className="py-2.5 px-4">{tx('Class', 'শ্রেণি')}</th>
@@ -1939,7 +1939,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                               className: g.className,
                             });
                           }}
-                          className="px-3 py-1 text-xs font-semibold text-[#0f8f7f] hover:bg-[#e7f6f3] rounded-md"
+                          className="px-3 py-1 text-xs font-semibold text-[#2563eb] hover:bg-[#eff6ff] rounded-md"
                         >
                           {tx('Open', 'দেখুন')}
                         </button>
@@ -1971,10 +1971,10 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           {renderStudentFilterCard()}
 
           {/* Card 2: Fourth Subject Assign / Manage */}
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa]">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Fourth Subject Assign / Manage', '৪র্থ বিষয় নির্ধারণ ও ব্যবস্থাপনা')}
                 </div>
                 <span className="text-xs font-semibold text-slate-600 font-mono tabular-nums">
@@ -1987,7 +1987,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                   value={selectedFourthSubjectId}
                   onChange={(e) => setSelectedFourthSubjectId(e.target.value)}
                   disabled={!canEdit || !searchedStuFilter}
-                  className="h-9 px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white text-slate-800"
+                  className="h-9 px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white text-slate-800"
                 >
                   <option value="">{tx('Select 4th Subject', '৪র্থ বিষয় নির্বাচন করুন')}</option>
                   {candidateFourthSubjects.map((sub) => (
@@ -2006,7 +2006,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     !selectedFourthSubjectId
                   }
                   onClick={handleAssignFourthSubject}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
                 >
                   <UserCheck className="w-3.5 h-3.5" />
                   <span>{tx('Assign', 'নির্ধারণ করুন')}</span>
@@ -2047,7 +2047,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                    <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                       <th className="py-3 px-4 w-10">
                         <input
                           type="checkbox"
@@ -2062,7 +2062,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                                 : matchingStudents.map((s) => s.id)
                             )
                           }
-                          className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                          className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                         />
                       </th>
                       <th className="py-3 px-4">{tx('Roll', 'রোল')}</th>
@@ -2089,7 +2089,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                                     : [...prev, stu.id]
                                 )
                               }
-                              className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                              className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                             />
                           </td>
                           <td className="py-2.5 px-4 font-mono tabular-nums font-semibold">
@@ -2102,7 +2102,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                           <td className="py-2.5 px-4 text-slate-600">{stu.group}</td>
                           <td className="py-2.5 px-4">
                             {assigned ? (
-                              <span className="font-semibold text-[#05524b]">
+                              <span className="font-semibold text-[#1e3a8a]">
                                 {assigned.subjectCode} - {assigned.subjectName}
                               </span>
                             ) : (
@@ -2119,16 +2119,16 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           </section>
 
           {/* Card 3: Assign Subjects to Students */}
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] bg-[#f7fbfa]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Assign Subjects to Students', 'শিক্ষার্থীদের নির্ধারিত বিষয়সমূহ')}
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                  <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                     <th className="py-2.5 px-4">{tx('Roll', 'রোল')}</th>
                     <th className="py-2.5 px-4">{tx('Student ID', 'আইডি')}</th>
                     <th className="py-2.5 px-4">{tx('Student Name', 'শিক্ষার্থীর নাম')}</th>
@@ -2144,7 +2144,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                         {row.studentCode}
                       </td>
                       <td className="py-2.5 px-4 font-medium text-slate-900">{row.studentName}</td>
-                      <td className="py-2.5 px-4 font-semibold text-[#05524b]">
+                      <td className="py-2.5 px-4 font-semibold text-[#1e3a8a]">
                         {row.subjectCode} - {row.subjectName}
                       </td>
                       <td className="py-2.5 px-4 text-right">
@@ -2181,10 +2181,10 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
         <>
           {renderStudentFilterCard()}
 
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-visible shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa] rounded-t-xl">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] rounded-t-xl">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Irregular Subject Assign', 'অনিয়মিত বিষয় নির্ধারণ')}
                 </div>
                 <span className="text-xs font-semibold text-slate-600 font-mono tabular-nums">
@@ -2198,17 +2198,17 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     type="button"
                     disabled={!canEdit || !searchedStuFilter}
                     onClick={() => setIrregDropdownOpen((p) => !p)}
-                    className="h-9 px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white flex items-center gap-2 min-w-[200px] justify-between disabled:opacity-55"
+                    className="h-9 px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white flex items-center gap-2 min-w-[200px] justify-between disabled:opacity-55"
                   >
                     <span className="truncate">
                       {selectedIrregSubjectIds.length > 0
                         ? `${selectedIrregSubjectIds.length} ${tx('subject(s)', 'টি বিষয়')}`
                         : tx('Select Irregular Subjects', 'অনিয়মিত বিষয় নির্বাচন')}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[#2563eb]" />
                   </button>
                   {irregDropdownOpen && (
-                    <div className="absolute right-0 mt-1.5 z-30 w-72 bg-white border border-[#b9ddd5] rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
+                    <div className="absolute right-0 mt-1.5 z-30 w-72 bg-white border border-[#bfdbfe] rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
                       {candidateIrregularSubjects.map((sub) => {
                         const checked = selectedIrregSubjectIds.includes(sub.id);
                         return (
@@ -2217,13 +2217,13 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                             type="button"
                             onClick={() => toggleIrregSubject(sub.id)}
                             className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 ${
-                              checked ? 'bg-[#e7f6f3] text-[#05524b] font-semibold' : 'hover:bg-slate-50'
+                              checked ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold' : 'hover:bg-slate-50'
                             }`}
                           >
                             <span className="truncate">
                               {sub.code} - {sub.name}
                             </span>
-                            {checked && <Check className="w-3.5 h-3.5 text-[#0f8f7f] shrink-0" />}
+                            {checked && <Check className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />}
                           </button>
                         );
                       })}
@@ -2241,7 +2241,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     selectedIrregSubjectIds.length === 0
                   }
                   onClick={handleAssignIrregularSubjects}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tx('Assign Irregular Subject', 'অনিয়মিত বিষয় যুক্ত করুন')}</span>
@@ -2262,7 +2262,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                    <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                       <th className="py-3 px-4 w-10">
                         <input
                           type="checkbox"
@@ -2277,7 +2277,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                                 : matchingStudents.map((s) => s.id)
                             )
                           }
-                          className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                          className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                         />
                       </th>
                       <th className="py-3 px-4">{tx('Roll', 'রোল')}</th>
@@ -2303,7 +2303,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                                     : [...prev, stu.id]
                                 )
                               }
-                              className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                              className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                             />
                           </td>
                           <td className="py-2.5 px-4 font-mono tabular-nums font-semibold">{stu.roll}</td>
@@ -2323,16 +2323,16 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
             )}
           </section>
 
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] bg-[#f7fbfa]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Irregular Students', 'অনিয়মিত শিক্ষার্থীবৃন্দ')}
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                  <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                     <th className="py-2.5 px-4">{tx('Roll', 'রোল')}</th>
                     <th className="py-2.5 px-4">{tx('Student ID', 'আইডি')}</th>
                     <th className="py-2.5 px-4">{tx('Student Name', 'নাম')}</th>
@@ -2369,10 +2369,10 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
         <>
           {renderStudentFilterCard()}
 
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-visible shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] flex flex-wrap items-center justify-between gap-3 bg-[#f7fbfa] rounded-t-xl">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] rounded-t-xl">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Irregular Subject Update', 'অনিয়মিত বিষয় আপডেট')}
                 </div>
                 <span className="text-xs font-semibold text-slate-600 font-mono tabular-nums">
@@ -2386,17 +2386,17 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     type="button"
                     disabled={!canEdit || !searchedStuFilter}
                     onClick={() => setIrregDropdownOpen((p) => !p)}
-                    className="h-9 px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white flex items-center gap-2 min-w-[190px] justify-between disabled:opacity-55"
+                    className="h-9 px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white flex items-center gap-2 min-w-[190px] justify-between disabled:opacity-55"
                   >
                     <span className="truncate">
                       {selectedIrregSubjectIds.length > 0
                         ? `${selectedIrregSubjectIds.length} ${tx('subject(s)', 'টি বিষয়')}`
                         : tx('Select Subjects', 'বিষয় নির্বাচন করুন')}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[#2563eb]" />
                   </button>
                   {irregDropdownOpen && (
-                    <div className="absolute right-0 mt-1.5 z-30 w-72 bg-white border border-[#b9ddd5] rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
+                    <div className="absolute right-0 mt-1.5 z-30 w-72 bg-white border border-[#bfdbfe] rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
                       {candidateIrregularSubjects.map((sub) => {
                         const checked = selectedIrregSubjectIds.includes(sub.id);
                         return (
@@ -2405,13 +2405,13 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                             type="button"
                             onClick={() => toggleIrregSubject(sub.id)}
                             className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 ${
-                              checked ? 'bg-[#e7f6f3] text-[#05524b] font-semibold' : 'hover:bg-slate-50'
+                              checked ? 'bg-[#eff6ff] text-[#1e3a8a] font-semibold' : 'hover:bg-slate-50'
                             }`}
                           >
                             <span className="truncate">
                               {sub.code} - {sub.name}
                             </span>
-                            {checked && <Check className="w-3.5 h-3.5 text-[#0f8f7f] shrink-0" />}
+                            {checked && <Check className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />}
                           </button>
                         );
                       })}
@@ -2429,7 +2429,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                     selectedIrregSubjectIds.length === 0
                   }
                   onClick={handleAssignIrregularSubjects}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#22a06b] to-[#146c43] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:opacity-95 disabled:opacity-45 rounded-lg whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tx('Assign Subjects', 'বিষয় যুক্ত করুন')}</span>
@@ -2470,7 +2470,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                    <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                       <th className="py-3 px-4 w-10">
                         <input
                           type="checkbox"
@@ -2485,7 +2485,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                                 : filteredIrregularAssignments.map((a) => a.studentId)
                             )
                           }
-                          className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                          className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                         />
                       </th>
                       <th className="py-3 px-4">{tx('Roll', 'রোল')}</th>
@@ -2511,7 +2511,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                                     : [...prev, row.studentId]
                                 )
                               }
-                              className="w-4 h-4 rounded border-slate-300 accent-[#0f8f7f]"
+                              className="w-4 h-4 rounded border-slate-300 accent-[#2563eb]"
                             />
                           </td>
                           <td className="py-2.5 px-4 font-mono tabular-nums font-semibold">{row.roll}</td>
@@ -2540,16 +2540,16 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
             )}
           </section>
 
-          <section className="bg-white border border-[#b9ddd5] rounded-xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#d7ece7] bg-[#f7fbfa]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white text-xs font-bold">
+          <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Irregular Students', 'অনিয়মিত শিক্ষার্থীবৃন্দ')}
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#edf7f5] border-b border-[#cde7e1] text-[#0b3b38] font-semibold">
+                  <tr className="bg-[#eff6ff] border-b border-[#dbeafe] text-[#0f172a] font-semibold">
                     <th className="py-2.5 px-4">{tx('Roll', 'রোল')}</th>
                     <th className="py-2.5 px-4">{tx('Student ID', 'আইডি')}</th>
                     <th className="py-2.5 px-4">{tx('Student Name', 'নাম')}</th>
@@ -2584,8 +2584,8 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
       {/* =================================================================== */}
       {copyModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#b9ddd5] rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
-            <div className="px-5 py-3.5 bg-gradient-to-r from-[#03312f] to-[#0f8f7f] text-white flex items-center justify-between">
+          <div className="bg-white border border-[#bfdbfe] rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white flex items-center justify-between">
               <h3 className="text-sm font-bold">
                 {tx('Copy Subject Configuration', 'বিষয় কনফিগারেশন কপি করুন')}
               </h3>
@@ -2606,7 +2606,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                 <select
                   value={copyTargetYear}
                   onChange={(e) => setCopyTargetYear(e.target.value)}
-                  className="w-full h-10 px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white"
+                  className="w-full h-10 px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white"
                 >
                   {masterConfig.academicYears.map((y) => (
                     <option key={y} value={y}>
@@ -2622,7 +2622,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                 <select
                   value={copyTargetDept}
                   onChange={(e) => setCopyTargetDept(e.target.value)}
-                  className="w-full h-10 px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white"
+                  className="w-full h-10 px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white"
                 >
                   {masterConfig.departments.map((d) => (
                     <option key={d} value={d}>
@@ -2638,7 +2638,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                 <select
                   value={copyTargetClass}
                   onChange={(e) => setCopyTargetClass(e.target.value)}
-                  className="w-full h-10 px-3 text-xs border border-[#b9ddd5] rounded-lg bg-white"
+                  className="w-full h-10 px-3 text-xs border border-[#bfdbfe] rounded-lg bg-white"
                 >
                   {masterConfig.classes.map((c) => (
                     <option key={c} value={c}>
@@ -2658,7 +2658,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                 >
                   {tx('Copy Configuration', 'কপি সম্পন্ন করুন')}
                 </button>

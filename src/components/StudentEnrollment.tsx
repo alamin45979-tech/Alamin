@@ -264,7 +264,7 @@ export const StudentEnrollment: React.FC<StudentEnrollmentProps> = ({
           </div>
           <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
             <div
-              className={`h-full ${quotaPct >= 90 ? 'bg-amber-500' : 'bg-[#0f8f7f]'}`}
+              className={`h-full ${quotaPct >= 90 ? 'bg-amber-500' : 'bg-[#2563eb]'}`}
               style={{ width: `${quotaPct}%` }}
             />
           </div>
@@ -586,7 +586,7 @@ export const StudentEnrollment: React.FC<StudentEnrollmentProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-60 rounded-lg"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 rounded-lg"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Saving...' : `Save Enrolled (${rows.length})`}</span>
@@ -664,7 +664,7 @@ export const StudentEnrollment: React.FC<StudentEnrollmentProps> = ({
                   type="button"
                   disabled={saving}
                   onClick={handleImportCsv}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-60 rounded-lg"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 rounded-lg"
                 >
                   <Save className="w-4 h-4" />
                   <span>{saving ? 'Importing...' : `Import ${csvRows.length} Students`}</span>

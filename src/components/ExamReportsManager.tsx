@@ -262,7 +262,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 ${
                       resultDoc.published
                         ? 'bg-slate-900 text-white hover:bg-slate-800'
-                        : 'bg-[#0f8f7f] text-white hover:bg-[#0d7a6c]'
+                        : 'bg-[#2563eb] text-white hover:bg-[#1d4ed8]'
                     }`}
                   >
                     {resultDoc.published ? (
@@ -383,7 +383,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
             <button
               type="button"
               onClick={onGoMarks}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
             >
               Go to Mark Input &amp; Process
             </button>
@@ -425,7 +425,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
               </div>
               <div className="bg-white border border-slate-200 rounded-xl p-4">
                 <div className="text-[11px] font-medium text-slate-500">Pass Rate</div>
-                <div className="text-xl font-bold text-[#0f8f7f] mt-1 tabular-nums">
+                <div className="text-xl font-bold text-[#2563eb] mt-1 tabular-nums">
                   {resultDoc.summary.passRate}%
                 </div>
               </div>
@@ -441,7 +441,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
               <div className="print:hidden px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs">
-                  <Award className="w-4 h-4 text-[#0f8f7f]" />
+                  <Award className="w-4 h-4 text-[#2563eb]" />
                   <span className="font-bold text-slate-900">{resultDoc.examTitle}</span>
                   <span className="text-slate-400">·</span>
                   <span className="text-slate-600">{scaleLabel}</span>
@@ -462,7 +462,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search roll, ID, or name..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#0f8f7f]"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#2563eb]"
                   />
                 </div>
               </div>
@@ -552,7 +552,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedStudentRow(row)}
-                            className="inline-flex items-center gap-1 text-[#0f8f7f] hover:underline font-semibold whitespace-nowrap"
+                            className="inline-flex items-center gap-1 text-[#2563eb] hover:underline font-semibold whitespace-nowrap"
                           >
                             <FileText className="w-3.5 h-3.5" />
                             <span>Marksheet</span>
@@ -590,7 +590,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
                 <div className="text-slate-500 mt-0.5">
                   {institute.address} {institute.code ? `· EIIN / Code: ${institute.code}` : ''}
                 </div>
-                <div className="text-sm font-bold text-[#0f8f7f] mt-2 uppercase tracking-wide">
+                <div className="text-sm font-bold text-[#2563eb] mt-2 uppercase tracking-wide">
                   Academic Transcript — {resultDoc.examTitle}
                 </div>
               </div>
@@ -734,7 +734,7 @@ export const ExamReportsManager: React.FC<ExamReportsManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Marksheet</span>

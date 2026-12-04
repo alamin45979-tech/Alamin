@@ -715,7 +715,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
                 type="button"
                 onClick={handleSaveSheet}
                 disabled={savingSheet || loadingSheet || matchingStudents.length === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{savingSheet ? 'Saving...' : 'Save Attendance'}</span>
@@ -739,7 +739,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
               <button
                 type="button"
                 onClick={onGoEnroll}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Enroll Students</span>
@@ -906,7 +906,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
           </div>
           <div className="bg-white border border-slate-200 rounded-xl p-4">
             <div className="text-xs text-slate-500">Attendance Rate</div>
-            <div className="text-2xl font-bold text-[#0f8f7f] mt-1 tabular-nums">{reportTotals.pct}%</div>
+            <div className="text-2xl font-bold text-[#2563eb] mt-1 tabular-nums">{reportTotals.pct}%</div>
             <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
               Present {reportTotals.present} · Late {reportTotals.late}
             </div>
@@ -1058,7 +1058,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
             className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 h-fit"
           >
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <FileCheck2 className="w-4 h-4 text-[#0f8f7f]" />
+              <FileCheck2 className="w-4 h-4 text-[#2563eb]" />
               <span>New Leave Application</span>
             </div>
 
@@ -1144,7 +1144,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
             <button
               type="submit"
               disabled={savingLeave || activeStudents.length === 0}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{savingLeave ? 'Saving...' : 'Submit Leave Application'}</span>
@@ -1154,7 +1154,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
           <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                <CalendarCheck className="w-4 h-4 text-[#0f8f7f]" />
+                <CalendarCheck className="w-4 h-4 text-[#2563eb]" />
                 <span>Leave Applications ({filteredApplications.length})</span>
               </div>
               <select
@@ -1262,7 +1262,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
             className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 h-fit"
           >
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <ClipboardList className="w-4 h-4 text-[#0f8f7f]" />
+              <ClipboardList className="w-4 h-4 text-[#2563eb]" />
               <span>Add Leave Category</span>
             </div>
             <div>
@@ -1295,7 +1295,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
             <button
               type="submit"
               disabled={savingLeave}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Leave Type</span>

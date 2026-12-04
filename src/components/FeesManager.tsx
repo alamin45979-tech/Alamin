@@ -659,7 +659,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
             <button
               type="button"
               onClick={onGoCollect}
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
             >
               Quick Collection
             </button>
@@ -674,7 +674,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4 self-start"
               >
                 <div className="flex items-center gap-2">
-                  <Wallet className="w-4 h-4 text-[#0f8f7f]" />
+                  <Wallet className="w-4 h-4 text-[#2563eb]" />
                   <h2 className="text-sm font-bold text-slate-900">Assign Class Fee</h2>
                 </div>
 
@@ -766,7 +766,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{saving ? 'Saving...' : 'Save Fee Mapping'}</span>
@@ -812,7 +812,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                           <td className="py-2.5 px-3 text-slate-700">{m.department}</td>
                           <td className="py-2.5 px-3 font-medium text-slate-900">{m.className}</td>
                           <td className="py-2.5 px-3 text-slate-800">{m.feeHeadName}</td>
-                          <td className="py-2.5 px-3 text-right font-mono-num font-bold text-[#0f8f7f]">
+                          <td className="py-2.5 px-3 text-right font-mono-num font-bold text-[#2563eb]">
                             ৳{m.amount.toLocaleString()}
                           </td>
                           {canEdit && (
@@ -875,7 +875,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Fee Head</span>
@@ -932,7 +932,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 self-start"
               >
                 <div className="flex items-center gap-2">
-                  <BadgePercent className="w-4 h-4 text-[#0f8f7f]" />
+                  <BadgePercent className="w-4 h-4 text-[#2563eb]" />
                   <h2 className="text-sm font-bold text-slate-900">Grant Scholarship / Waiver</h2>
                 </div>
 
@@ -1025,7 +1025,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Assign Fee Waiver</span>
@@ -1247,7 +1247,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-white border border-slate-200 rounded-xl p-4">
             <div className="text-[11px] text-slate-500">Class Collected ({colMonth})</div>
-            <div className="text-xl font-bold text-[#0f8f7f] mt-1 tabular-nums">
+            <div className="text-xl font-bold text-[#2563eb] mt-1 tabular-nums">
               ৳{(ledger?.monthTotals?.[colMonth] || 0).toLocaleString()}
             </div>
           </div>
@@ -1300,7 +1300,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 <button
                   type="button"
                   onClick={onGoEnroll}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] rounded-lg"
                 >
                   Enroll Students
                 </button>
@@ -1314,7 +1314,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 <button
                   type="button"
                   onClick={onGoSetup}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] rounded-lg"
                 >
                   Configure Fee Mapping
                 </button>
@@ -1364,7 +1364,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => openPaymentModal(stu)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-md"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-md"
                               >
                                 <CreditCard className="w-3.5 h-3.5" />
                                 <span>Collect</span>
@@ -1438,7 +1438,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => setPrintableReceipt(r)}
-                              className="inline-flex items-center gap-1 text-[#0f8f7f] hover:underline font-semibold"
+                              className="inline-flex items-center gap-1 text-[#2563eb] hover:underline font-semibold"
                             >
                               <Receipt className="w-3.5 h-3.5" />
                               <span>Receipt</span>
@@ -1594,7 +1594,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
               <div className="flex items-center justify-between pt-3 border-t border-slate-200">
                 <div className="font-bold text-slate-900">
                   Total Paying:{' '}
-                  <span className="font-mono-num text-sm text-[#0f8f7f]">
+                  <span className="font-mono-num text-sm text-[#2563eb]">
                     ৳
                     {Object.values(payDrafts)
                       .reduce((sum, v) => sum + Math.max(0, Math.round(Number(v) || 0)), 0)
@@ -1612,7 +1612,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
                   >
                     {saving ? 'Saving...' : 'Confirm & Receipt'}
                   </button>
@@ -1642,7 +1642,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
               <div className="text-center border-b border-slate-200 pb-3">
                 <div className="text-base font-bold text-slate-900">{institute.name}</div>
                 <div className="text-slate-500 mt-0.5">{institute.address}</div>
-                <div className="font-bold text-[#0f8f7f] mt-1.5 uppercase tracking-wide">
+                <div className="font-bold text-[#2563eb] mt-1.5 uppercase tracking-wide">
                   Fee Payment Receipt · {printableReceipt.receiptNo}
                 </div>
               </div>
@@ -1693,7 +1693,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                     <td colSpan={2} className="py-2.5 px-3 font-bold text-slate-900">
                       Total Paid ({printableReceipt.paymentMethod})
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono-num font-bold text-sm text-[#0f8f7f]">
+                    <td className="py-2.5 px-3 text-right font-mono-num font-bold text-sm text-[#2563eb]">
                       ৳{printableReceipt.totalPaid.toLocaleString()}
                     </td>
                   </tr>
@@ -1716,7 +1716,7 @@ export const FeesManager: React.FC<FeesManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Receipt</span>

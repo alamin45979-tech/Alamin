@@ -88,14 +88,14 @@ export const GeneralConfigSettings: React.FC<GeneralConfigSettingsProps> = ({
   };
 
   const selectClass =
-    'w-full px-3 py-2 text-xs text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f8f7f] focus:border-[#0f8f7f] disabled:bg-slate-100 disabled:text-slate-500';
+    'w-full px-3 py-2 text-xs text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] disabled:bg-slate-100 disabled:text-slate-500';
   const labelClass = 'block text-xs font-semibold text-slate-700 mb-1.5';
 
   return (
     <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#edf7f5] text-[#0f8f7f] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#eff6ff] text-[#2563eb] flex items-center justify-center shrink-0">
             <SlidersHorizontal className="w-4 h-4" />
           </div>
           <div>
@@ -415,9 +415,9 @@ export const GeneralConfigSettings: React.FC<GeneralConfigSettingsProps> = ({
               </select>
             </div>
 
-            <div className="rounded-xl bg-[#edf7f5] border border-[#cde7e1] p-4 text-xs text-[#064e48] leading-relaxed">
+            <div className="rounded-xl bg-[#eff6ff] border border-[#dbeafe] p-4 text-xs text-[#1e3a8a] leading-relaxed">
               <div className="flex items-start gap-2.5">
-                <Info className="w-4 h-4 text-[#0f8f7f] shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-[#2563eb] shrink-0 mt-0.5" />
                 <div className="space-y-1.5">
                   {FEE_MIGRATION_RULES_BN.map((rule, index) => (
                     <p key={index}>{rule}</p>
@@ -449,7 +449,7 @@ export const GeneralConfigSettings: React.FC<GeneralConfigSettingsProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-60 rounded-lg transition-colors shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 rounded-lg transition-colors shrink-0"
             >
               <Save className="w-3.5 h-3.5" />
               <span>

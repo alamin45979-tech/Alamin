@@ -373,7 +373,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
 
       {students.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center max-w-lg mx-auto">
-          <Users className="w-8 h-8 text-[#0f8f7f] mx-auto mb-3" />
+          <Users className="w-8 h-8 text-[#2563eb] mx-auto mb-3" />
           <h3 className="text-sm font-bold text-slate-900">No students enrolled yet</h3>
           <p className="text-xs text-slate-500 mt-1 mb-4">
             Start by admitting students manually or uploading a CSV roster.
@@ -381,7 +381,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
           <button
             type="button"
             onClick={onGoEnroll}
-            className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+            className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
           >
             Go to Student Enrollment
           </button>
@@ -395,7 +395,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ArrowRightLeft className="w-4 h-4 text-[#0f8f7f]" />
+                  <ArrowRightLeft className="w-4 h-4 text-[#2563eb]" />
                   <h2 className="text-sm font-bold text-slate-900">
                     Target Class for Promotion ({selectedIds.length} selected)
                   </h2>
@@ -403,7 +403,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
                 <button
                   type="submit"
                   disabled={saving || selectedIds.length === 0}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-50 rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-50 rounded-lg"
                 >
                   {saving ? 'Promoting...' : `Promote Selected (${selectedIds.length})`}
                 </button>
@@ -537,7 +537,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
                             type="checkbox"
                             checked={filtered.length > 0 && selectedIds.length === filtered.length}
                             onChange={toggleSelectAll}
-                            className="accent-[#0f8f7f]"
+                            className="accent-[#2563eb]"
                           />
                         </th>
                       )}
@@ -560,7 +560,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
                               type="checkbox"
                               checked={selectedIds.includes(s.id)}
                               onChange={() => toggleSelectOne(s.id)}
-                              className="accent-[#0f8f7f]"
+                              className="accent-[#2563eb]"
                             />
                           </td>
                         )}
@@ -809,7 +809,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>

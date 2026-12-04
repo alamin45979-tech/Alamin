@@ -422,7 +422,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-teal-50 text-[#0f8f7f] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center shrink-0">
               <CalendarDays className="w-5 h-5" />
             </div>
             <div>
@@ -459,7 +459,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
                 type="button"
                 disabled={saving}
                 onClick={() => void handleLoadBdNationalPreset()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0f8f7f] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2563eb] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{tx('Add National Holidays', 'জাতীয় ছুটি যোগ করুন')}</span>
@@ -552,7 +552,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
                 onClick={() => void handleToggleWeekend(idx)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
                   isWeekend
-                    ? 'bg-[#0f8f7f] text-white border-[#0f8f7f]'
+                    ? 'bg-[#2563eb] text-white border-[#2563eb]'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -598,7 +598,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
               <button
                 type="button"
                 onClick={handleJumpToday}
-                className="px-2.5 py-1 text-xs font-semibold text-[#0f8f7f] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg"
+                className="px-2.5 py-1 text-xs font-semibold text-[#2563eb] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg"
               >
                 {tx('Today', 'আজ')}
               </button>
@@ -613,7 +613,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
                 onClick={() => setViewMonth(idx)}
                 className={`py-1.5 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap ${
                   viewMonth === idx
-                    ? 'bg-[#0f8f7f] text-white'
+                    ? 'bg-[#2563eb] text-white'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                 }`}
               >
@@ -664,9 +664,9 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
                   badgeText = holiday.title;
                   badgeClass = 'bg-amber-100 text-amber-900';
                 } else if (holiday?.type === 'Event') {
-                  cellBg = 'bg-teal-50/80 hover:bg-teal-100/70';
+                  cellBg = 'bg-blue-50/80 hover:bg-blue-100/70';
                   badgeText = holiday.title;
-                  badgeClass = 'bg-teal-100 text-teal-900';
+                  badgeClass = 'bg-blue-100 text-blue-900';
                 } else if (isWeekend) {
                   cellBg = 'bg-rose-50/60 hover:bg-rose-100/60';
                   badgeText = tx('Off', 'ছুটি');
@@ -682,14 +682,14 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
                       isSelected
                         ? 'ring-2 ring-inset ring-slate-900'
                         : isToday
-                          ? 'ring-2 ring-inset ring-[#0f8f7f]'
+                          ? 'ring-2 ring-inset ring-[#2563eb]'
                           : ''
                     }`}
                     title={`${cell.iso} · ${badgeText}`}
                   >
                     <div className="flex items-center justify-between w-full">
                       {isToday ? (
-                        <span className="text-[9px] font-bold text-[#0f8f7f]">
+                        <span className="text-[9px] font-bold text-[#2563eb]">
                           {tx('TODAY', 'আজ')}
                         </span>
                       ) : (
@@ -729,7 +729,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
               <span>{tx('Custom Holiday', 'প্রতিষ্ঠানের ছুটি')}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-teal-200 border border-teal-400" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-blue-200 border border-blue-400" />
               <span>{tx('Event', 'ইভেন্ট')}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -842,7 +842,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
                 <button
                   type="submit"
                   disabled={saving || !canEdit}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-4 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors disabled:opacity-60"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-4 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors disabled:opacity-60"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>
@@ -928,7 +928,7 @@ export const AcademicCalendarSettings: React.FC<AcademicCalendarSettingsProps> =
                         <button
                           type="button"
                           onClick={() => handleSelectCalendarDate(h.date)}
-                          className="p-1.5 text-slate-500 hover:text-[#0f8f7f] hover:bg-teal-50 rounded"
+                          className="p-1.5 text-slate-500 hover:text-[#2563eb] hover:bg-blue-50 rounded"
                           aria-label={tx('Edit holiday', 'পরিবর্তন করুন')}
                         >
                           <Edit3 className="w-3.5 h-3.5" />

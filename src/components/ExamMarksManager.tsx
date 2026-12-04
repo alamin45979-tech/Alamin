@@ -412,7 +412,7 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
   if (examOptions.length === 0) {
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-8 text-center max-w-xl mx-auto">
-        <ClipboardEdit className="w-8 h-8 text-[#0f8f7f] mx-auto mb-3" />
+        <ClipboardEdit className="w-8 h-8 text-[#2563eb] mx-auto mb-3" />
         <h2 className="text-base font-bold text-slate-900">No Exam Terms Configured</h2>
         <p className="text-xs text-slate-500 mt-1.5">
           Create a Class Test, Half-Yearly, or Annual Exam first to begin mark entry.
@@ -420,7 +420,7 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
         <button
           type="button"
           onClick={onGoSetup}
-          className="mt-4 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+          className="mt-4 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
         >
           Open Exam &amp; Grading Setup
         </button>
@@ -473,7 +473,7 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
             onClick={onGoReports}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#0f8f7f]" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#2563eb]" />
             <span>View Tabulation</span>
           </button>
           {canEdit && (
@@ -595,7 +595,7 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
                   onClick={() => setSelectedSubjectId(sub.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                     isSelected
-                      ? 'bg-[#0f8f7f] text-white border-[#0f8f7f] font-semibold'
+                      ? 'bg-[#2563eb] text-white border-[#2563eb] font-semibold'
                       : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                   }`}
                 >
@@ -700,7 +700,7 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
                   type="button"
                   onClick={handleSaveMarks}
                   disabled={savingSheet || loadingSheet || matchingStudents.length === 0}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{savingSheet ? 'Saving...' : 'Save Subject Marks'}</span>
@@ -715,7 +715,7 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#0f8f7f]" />
+            <Sparkles className="w-4 h-4 text-[#2563eb]" />
             <span className="text-sm font-bold text-slate-900">
               {selectedSubject ? `${selectedSubject.code} · ${selectedSubject.name}` : 'Mark Sheet'}
             </span>
@@ -746,7 +746,7 @@ export const ExamMarksManager: React.FC<ExamMarksManagerProps> = ({
             <button
               type="button"
               onClick={onGoEnroll}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
             >
               Enroll Students
             </button>

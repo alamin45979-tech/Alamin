@@ -513,7 +513,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
             <button
               type="button"
               onClick={openLandingSettingsModal}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#075a54] bg-[#f1fbf8] border border-[#b9ddd5] hover:bg-[#e3f5f0] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#1e3a8a] bg-[#eff6ff] border border-[#bfdbfe] hover:bg-[#dbeafe] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <Phone className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{tx('Contact & Welcome Page', 'যোগাযোগ ও ওয়েলকাম পেজ')}</span>
@@ -524,7 +524,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
               onClick={() => {
                 setShowCreate(true);
               }}
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>{tx('Add Institute', 'প্রতিষ্ঠান যোগ করুন')}</span>
@@ -664,7 +664,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                 'Search institute name, EIIN/code, or username...',
                 'প্রতিষ্ঠানের নাম, কোড বা ইউজারনেম খুঁজুন...'
               )}
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f8f7f]/25 focus:border-[#0f8f7f]"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563eb]/25 focus:border-[#2563eb]"
             />
           </div>
 
@@ -714,7 +714,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
           </div>
         ) : institutes.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-10 text-center max-w-2xl mx-auto">
-            <div className="w-12 h-12 rounded-xl bg-teal-50 text-[#0f8f7f] flex items-center justify-center mx-auto mb-4">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#2563eb] flex items-center justify-center mx-auto mb-4">
               <Building2 className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-slate-900">
@@ -733,7 +733,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                   setCreateForm((prev) => ({ ...prev, portalPassword: generatePassword() }));
                   setShowCreate(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>{tx('Create First Institute', 'প্রথম প্রতিষ্ঠান তৈরি করুন')}</span>
@@ -808,7 +808,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                                 }))
                               }
                               title={revealedPassIds[inst.id] ? 'Hide Password' : 'Show Password'}
-                              className="p-0.5 text-slate-500 hover:text-[#0f8f7f]"
+                              className="p-0.5 text-slate-500 hover:text-[#2563eb]"
                             >
                               {revealedPassIds[inst.id] ? (
                                 <EyeOff className="w-3.5 h-3.5" />
@@ -825,7 +825,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                                 )
                               }
                               title="Copy Username & Password"
-                              className="p-0.5 text-slate-500 hover:text-[#0f8f7f]"
+                              className="p-0.5 text-slate-500 hover:text-[#2563eb]"
                             >
                               {copiedKey === `row-${inst.id}` ? (
                                 <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -863,7 +863,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenInstitutePortal(inst)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-md transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-md transition-colors"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             <span>{tx('Open Portal', 'পোর্টাল খুলুন')}</span>
@@ -1169,7 +1169,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                         key={mod.id}
                         className={`flex items-center gap-2 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                           checked
-                            ? 'border-[#0f8f7f] bg-teal-50/50 text-slate-900'
+                            ? 'border-[#2563eb] bg-blue-50/50 text-slate-900'
                             : 'border-slate-200 bg-white text-slate-600'
                         }`}
                       >
@@ -1177,7 +1177,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleCreateModule(mod.id)}
-                          className="accent-[#0f8f7f]"
+                          className="accent-[#2563eb]"
                         />
                         <span className="font-medium truncate">{mod.label}</span>
                       </label>
@@ -1197,7 +1197,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                 <button
                   type="submit"
                   disabled={busyId === 'create'}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-60 rounded-lg"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 rounded-lg"
                 >
                   {busyId === 'create' ? 'Creating...' : 'Create Institute & Issue Credentials'}
                 </button>
@@ -1444,7 +1444,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                         key={mod.id}
                         className={`flex items-center gap-2 p-2.5 rounded-lg border text-xs cursor-pointer ${
                           checked
-                            ? 'border-[#0f8f7f] bg-teal-50/50 text-slate-900'
+                            ? 'border-[#2563eb] bg-blue-50/50 text-slate-900'
                             : 'border-slate-200 bg-white text-slate-600'
                         }`}
                       >
@@ -1452,7 +1452,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleManageModule(mod.id)}
-                          className="accent-[#0f8f7f]"
+                          className="accent-[#2563eb]"
                         />
                         <span className="font-medium truncate">{mod.label}</span>
                       </label>
@@ -1472,7 +1472,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                 <button
                   type="submit"
                   disabled={busyId === manageTarget.id}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-60 rounded-lg"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 rounded-lg"
                 >
                   {busyId === manageTarget.id ? 'Saving...' : 'Save Controls'}
                 </button>
@@ -1503,9 +1503,9 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
             </div>
 
             {vaultMap[resetTarget.id]?.portalPassword && (
-              <div className="mb-4 p-3.5 rounded-xl bg-[#f3fbf9] border border-[#cde7e1] space-y-2">
+              <div className="mb-4 p-3.5 rounded-xl bg-[#f5f9ff] border border-[#dbeafe] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#075a54]">
+                  <span className="text-xs font-bold text-[#1e3a8a]">
                     {tx('Current Active Credentials', 'বর্তমান সক্রিয় ইউজারনেম ও পাসওয়ার্ড')}
                   </span>
                   <button
@@ -1516,7 +1516,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                         `Institute: ${resetTarget.name}\nUsername: ${resetTarget.portalUsername}\nPassword: ${vaultMap[resetTarget.id].portalPassword}`
                       )
                     }
-                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#075a54] bg-white border border-[#b9ddd5] rounded-md hover:bg-[#e8f6f3]"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#1e3a8a] bg-white border border-[#bfdbfe] rounded-md hover:bg-[#eff6ff]"
                   >
                     {copiedKey === `modal-${resetTarget.id}` ? (
                       <>
@@ -1597,7 +1597,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                 <button
                   type="submit"
                   disabled={busyId === resetTarget.id}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                 >
                   {busyId === resetTarget.id ? 'Updating...' : 'Save New Credentials'}
                 </button>
@@ -1647,14 +1647,14 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
 
             <form onSubmit={handleSaveLandingSettings} className="space-y-5">
               {/* Contact Channels */}
-              <div className="bg-[#f7fbfa] border border-[#cde7e1] rounded-xl p-4 space-y-3">
-                <div className="text-xs font-bold text-[#075a54] uppercase tracking-wider">
+              <div className="bg-[#f8fafc] border border-[#dbeafe] rounded-xl p-4 space-y-3">
+                <div className="text-xs font-bold text-[#1e3a8a] uppercase tracking-wider">
                   {tx('Contact & Social Options (Shown on Welcome Screen)', 'যোগাযোগ ও সোশ্যাল অপশন (ওয়েলকাম স্ক্রিনে দেখাবে)')}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <Phone className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                      <Phone className="w-3.5 h-3.5 text-[#2563eb]" />
                       <span>{tx('Phone Number (Call)', 'মোবাইল নম্বর (কল)')}</span>
                     </label>
                     <input
@@ -1668,7 +1668,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <MessageCircle className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                      <MessageCircle className="w-3.5 h-3.5 text-[#2563eb]" />
                       <span>{tx('WhatsApp Number or Link', 'হোয়াটসঅ্যাপ নম্বর বা লিঙ্ক')}</span>
                     </label>
                     <input
@@ -1682,7 +1682,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <Mail className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                      <Mail className="w-3.5 h-3.5 text-[#2563eb]" />
                       <span>{tx('Email Address', 'ইমেইল ঠিকানা')}</span>
                     </label>
                     <input
@@ -1696,7 +1696,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <Globe className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                      <Globe className="w-3.5 h-3.5 text-[#2563eb]" />
                       <span>{tx('Facebook Page / Profile Link', 'ফেসবুক পেজ / আইডি লিঙ্ক')}</span>
                     </label>
                     <input
@@ -1710,7 +1710,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <Globe className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                      <Globe className="w-3.5 h-3.5 text-[#2563eb]" />
                       <span>{tx('YouTube Channel Link', 'ইউটিউব চ্যানেল লিঙ্ক')}</span>
                     </label>
                     <input
@@ -1724,7 +1724,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <Globe className="w-3.5 h-3.5 text-[#0f8f7f]" />
+                      <Globe className="w-3.5 h-3.5 text-[#2563eb]" />
                       <span>{tx('LinkedIn Profile / Page Link', 'লিংকডইন লিঙ্ক')}</span>
                     </label>
                     <input
@@ -1909,7 +1909,7 @@ export const SuperAdminConsole: React.FC<SuperAdminConsoleProps> = ({
                 <button
                   type="submit"
                   disabled={savingLanding}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] disabled:opacity-60 rounded-lg"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 rounded-lg"
                 >
                   {savingLanding
                     ? tx('Saving...', 'সংরক্ষণ হচ্ছে...')

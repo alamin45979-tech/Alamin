@@ -540,7 +540,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                   <div className="text-[11px] text-slate-500">Month Net Cash Flow</div>
                   <div
                     className={`text-xl font-bold mt-1 tabular-nums ${
-                      (ledger?.netBalance || 0) >= 0 ? 'text-[#0f8f7f]' : 'text-rose-700'
+                      (ledger?.netBalance || 0) >= 0 ? 'text-[#2563eb]' : 'text-rose-700'
                     }`}
                   >
                     ৳{(ledger?.netBalance || 0).toLocaleString()}
@@ -560,7 +560,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                         type="button"
                         disabled={syncingOps || loadingLedger}
                         onClick={handleSyncOperationalTotals}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0f8f7f] hover:underline disabled:opacity-50"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563eb] hover:underline disabled:opacity-50"
                         title="Sync this month's collected student fees and paid payroll into ledger"
                       >
                         <RefreshCw className={`w-3 h-3 ${syncingOps ? 'animate-spin' : ''}`} />
@@ -694,7 +694,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                     <button
                       type="submit"
                       disabled={saving || loadingLedger}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg disabled:opacity-50"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg disabled:opacity-50"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{saving ? 'Posting...' : `Post ${voucherType} Voucher`}</span>
@@ -728,7 +728,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                         <button
                           type="button"
                           onClick={handleSyncOperationalTotals}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] rounded-lg"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] rounded-lg"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                           <span>Sync Fee &amp; Payroll Totals</span>
@@ -785,7 +785,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setPrintableVoucher(v)}
-                                    className="inline-flex items-center gap-1 text-[#0f8f7f] hover:underline font-semibold"
+                                    className="inline-flex items-center gap-1 text-[#2563eb] hover:underline font-semibold"
                                   >
                                     <FileText className="w-3.5 h-3.5" />
                                     <span>Voucher</span>
@@ -870,7 +870,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                           'Updated opening Cash & Bank balances.'
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>Save Opening Balances</span>
@@ -989,7 +989,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                 <div className="text-center border-b border-slate-200 pb-3">
                   <div className="text-base font-bold text-slate-900">{institute.name}</div>
                   <div className="text-slate-500 mt-0.5">{institute.address}</div>
-                  <div className="font-bold text-[#0f8f7f] mt-1.5 uppercase">
+                  <div className="font-bold text-[#2563eb] mt-1.5 uppercase">
                     {printableVoucher.voucherType} Voucher · {printableVoucher.voucherNo}
                   </div>
                 </div>
@@ -1016,7 +1016,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                   )}
                   <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
                     <span className="font-bold text-slate-900">Amount</span>
-                    <span className="font-mono-num text-base font-bold text-[#0f8f7f]">
+                    <span className="font-mono-num text-base font-bold text-[#2563eb]">
                       ৳{printableVoucher.amount.toLocaleString()}
                     </span>
                   </div>
@@ -1038,7 +1038,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f8f7f] rounded-lg"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563eb] rounded-lg"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>Print Voucher</span>
@@ -1101,7 +1101,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
           <button
             type="button"
             onClick={onGoVouchers}
-            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0f8f7f] hover:bg-[#0d7a6c] rounded-lg"
+            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg"
           >
             Vouchers
           </button>
@@ -1146,7 +1146,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
               <div className="text-[11px] text-slate-500">Net Surplus / Deficit</div>
               <div
                 className={`text-lg font-bold mt-1 tabular-nums ${
-                  annualStats.netSurplus >= 0 ? 'text-[#0f8f7f]' : 'text-rose-700'
+                  annualStats.netSurplus >= 0 ? 'text-[#2563eb]' : 'text-rose-700'
                 }`}
               >
                 ৳{annualStats.netSurplus.toLocaleString()}
@@ -1164,7 +1164,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
             {/* Balance Position Summary */}
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4 self-start">
               <div className="flex items-center gap-2">
-                <Landmark className="w-4 h-4 text-[#0f8f7f]" />
+                <Landmark className="w-4 h-4 text-[#2563eb]" />
                 <h2 className="text-sm font-bold text-slate-900">Balance Position (Cash &amp; Bank)</h2>
               </div>
 
@@ -1189,7 +1189,7 @@ export const AccountsManager: React.FC<AccountsManagerProps> = ({
                 </div>
                 <div className="flex justify-between py-2.5 bg-slate-50 px-3 rounded-lg">
                   <span className="font-bold text-slate-900">Total Liquid Assets</span>
-                  <span className="font-mono-num font-bold text-[#0f8f7f]">
+                  <span className="font-mono-num font-bold text-[#2563eb]">
                     ৳{annualStats.closingTotal.toLocaleString()}
                   </span>
                 </div>
