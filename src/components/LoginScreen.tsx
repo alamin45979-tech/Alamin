@@ -231,7 +231,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-gradient-to-br from-[#09152b] via-[#0f2647] to-[#163561]">
+    <div className="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-gradient-to-br from-[#1e3a8a] via-[#1d4ed8] to-[#2563eb]">
       {!bgFailed && (
         <img
           src="/src/assets/images/portal_campus_backdrop_1796277845395.jpg"
@@ -243,7 +243,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       )}
       <div
         aria-hidden="true"
-        className="fixed inset-0 bg-gradient-to-br from-[#081226]/55 via-[#0d203d]/45 to-[#11274a]/60 backdrop-blur-[2px] pointer-events-none"
+        className="fixed inset-0 bg-gradient-to-br from-[#0f295c]/45 via-[#163a7a]/35 to-[#1d4ed8]/45 backdrop-blur-[2px] pointer-events-none"
       />
 
       <main className="relative z-10 w-full max-w-[436px] my-4">
@@ -278,7 +278,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               />
             ) : (
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#0f1f3d] to-[#2563eb] flex items-center justify-center text-white shadow-sm shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#1e40af] to-[#2563eb] flex items-center justify-center text-white shadow-sm shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <span className="text-xl font-bold tracking-tight text-[#0f172a]">
@@ -301,7 +301,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <>
               {/* Gateway Welcome Box matching attached HTML screen */}
               <div className="relative border border-[#bfdbfe] rounded-lg bg-white px-4 pt-6 pb-3">
-                <div className="absolute -top-[18px] left-4 max-w-[88%] h-[36px] px-5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] shadow-sm flex items-center">
+                <div className="absolute -top-[18px] left-4 max-w-[88%] h-[36px] px-5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] shadow-sm flex items-center">
                   <span className="text-white text-[13px] font-semibold tracking-tight whitespace-nowrap truncate">
                     {cfg.welcomeBadgeText || tx('Welcome To', 'স্বাগতম')}
                   </span>
@@ -315,7 +315,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   }}
                   className="w-full group flex items-center gap-3.5 p-3 rounded-lg border border-[#dbeafe] bg-[#f8fafc] hover:bg-[#eff6ff] hover:border-[#2563eb] transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]"
                 >
-                  <div className="w-11 h-11 rounded-lg bg-gradient-to-b from-[#2563eb] to-[#0f1f3d] flex items-center justify-center text-white shadow-sm shrink-0">
+                  <div className="w-11 h-11 rounded-lg bg-gradient-to-b from-[#2563eb] to-[#1e40af] flex items-center justify-center text-white shadow-sm shrink-0">
                     <GraduationCap className="w-[22px] h-[22px]" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -444,7 +444,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                               href={activeContact.href}
                               target={activeContact.external ? '_blank' : undefined}
                               rel={activeContact.external ? 'noopener noreferrer' : undefined}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1e3a8a] hover:from-[#1d4ed8] hover:to-[#172554] rounded-md transition-colors"
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#2563eb] to-[#1e3a8a] hover:from-[#1d4ed8] hover:to-[#1e3a8a] rounded-md transition-colors"
                             >
                               <span>{tx(activeContact.actionLabel, activeContact.actionLabelBn)}</span>
                               <ExternalLink className="w-3 h-3" />
@@ -492,7 +492,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <>
               {/* Inner Bordered Login Card with Overlapping Gradient Ribbon */}
               <div className="relative border border-[#bfdbfe] rounded-lg bg-white px-4 pt-7 pb-4 sm:px-5">
-                <div className="absolute -top-[18px] left-4 max-w-[88%] h-[36px] px-5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] shadow-sm flex items-center">
+                <div className="absolute -top-[18px] left-4 max-w-[88%] h-[36px] px-5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] shadow-sm flex items-center">
                   <span className="text-white text-[13px] font-semibold tracking-tight whitespace-nowrap truncate">
                     {mode === 'institute'
                       ? tx('Admin / Teacher Login', 'অ্যাডমিন / শিক্ষক লগইন')
@@ -626,7 +626,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#1e3a8a] hover:from-[#1d4ed8] hover:to-[#172554] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2"
+                      className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#1e3a8a] hover:from-[#1d4ed8] hover:to-[#1e3a8a] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2"
                     >
                       <span>
                         {loading
@@ -648,7 +648,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       type="button"
                       disabled={loading}
                       onClick={onGoogleLogin}
-                      className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-gradient-to-br from-[#0f1f3d] to-[#2563eb] hover:from-[#09152b] hover:to-[#1d4ed8] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2"
+                      className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-gradient-to-br from-[#1e40af] to-[#2563eb] hover:from-[#1d4ed8] hover:to-[#1d4ed8] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2"
                     >
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>

@@ -623,30 +623,30 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
     (!normalizedQuery || 'dashboard analytics overview ড্যাশবোর্ড'.includes(normalizedQuery));
 
   const sidebarBody = (
-    <div className="flex flex-col h-full bg-[#0f1f3d] text-slate-100">
-      <div className="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
+    <div className="flex flex-col h-full bg-white text-slate-700 border-r border-slate-200">
+      <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           {institute.logoDataUrl ? (
             <img
               src={institute.logoDataUrl}
               alt={`${institute.name} logo`}
               referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded-lg object-cover bg-white shrink-0"
+              className="w-8 h-8 rounded-lg object-cover bg-slate-50 border border-slate-200 shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 rounded-lg bg-[#2563eb] text-white font-bold text-xs flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#1d4ed8] to-[#2563eb] text-white font-bold text-xs flex items-center justify-center shrink-0">
               {institute.logoInitials}
             </div>
           )}
           <div className="min-w-0">
-            <div className="text-xs font-bold text-white truncate">{institute.name}</div>
-            <div className="text-[11px] text-blue-200/80 font-mono-num">ID: {institute.code}</div>
+            <div className="text-xs font-bold text-slate-900 truncate">{institute.name}</div>
+            <div className="text-[11px] text-slate-500 font-mono-num">ID: {institute.code}</div>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="lg:hidden p-1 text-blue-100 hover:text-white"
+          className="lg:hidden p-1 text-slate-400 hover:text-slate-700 rounded-md"
           aria-label="Close menu"
         >
           <X className="w-4 h-4" />
@@ -662,7 +662,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
             value={menuSearch}
             onChange={(e) => setMenuSearch(e.target.value)}
             placeholder={tx('Search menu...', 'মেনু খুঁজুন...')}
-            className="w-full pl-8 pr-7 py-2 text-xs text-slate-800 placeholder:text-slate-400 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+            className="w-full pl-8 pr-7 py-2 text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20"
           />
           {menuSearch && (
             <button
@@ -680,18 +680,18 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
       <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-1 space-y-4">
         {/* Top-level Home & Dashboard links */}
         {(showHomeNav || showDashboardNav) && (
-          <div className="space-y-1 pb-2 border-b border-white/10">
+          <div className="space-y-1 pb-2 border-b border-slate-100">
             {showHomeNav && (
               <button
                 type="button"
                 onClick={() => handleSelectNav('home', tx('Home', 'হোম'))}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg transition-colors text-left ${
                   activeScreen === 'home'
-                    ? 'bg-white/15 text-white font-semibold border border-white/20'
-                    : 'text-blue-100/90 hover:text-white hover:bg-white/10'
+                    ? 'bg-blue-50 text-[#1d4ed8] font-semibold border border-blue-200'
+                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80'
                 }`}
               >
-                <Home className="w-4 h-4 shrink-0" />
+                <Home className={`w-4 h-4 shrink-0 ${activeScreen === 'home' ? 'text-[#2563eb]' : 'text-slate-500'}`} />
                 <span className="truncate">{tx('Home', 'হোম')}</span>
               </button>
             )}
@@ -701,11 +701,11 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                 onClick={() => handleSelectNav('dashboard', tx('Dashboard', 'ড্যাশবোর্ড'))}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg transition-colors text-left ${
                   activeScreen === 'dashboard'
-                    ? 'bg-white/15 text-white font-semibold border border-white/20'
-                    : 'text-blue-100/90 hover:text-white hover:bg-white/10'
+                    ? 'bg-blue-50 text-[#1d4ed8] font-semibold border border-blue-200'
+                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80'
                 }`}
               >
-                <LayoutGrid className="w-4 h-4 shrink-0" />
+                <LayoutGrid className={`w-4 h-4 shrink-0 ${activeScreen === 'dashboard' ? 'text-[#2563eb]' : 'text-slate-500'}`} />
                 <span className="truncate">{tx('Dashboard', 'ড্যাশবোর্ড')}</span>
               </button>
             )}
@@ -771,23 +771,23 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleGroup(item.id)}
-                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-medium text-blue-100/90 hover:text-white hover:bg-white/10 rounded-md transition-colors text-left"
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 rounded-md transition-colors text-left"
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           <ItemIcon
-                            className="w-3.5 h-3.5 text-blue-100/80 shrink-0"
+                            className="w-3.5 h-3.5 text-slate-500 shrink-0"
                             strokeWidth={1.75}
                           />
                           <span className="truncate">{itemLabel}</span>
                         </span>
                         {isSubOpen ? (
-                          <ChevronDown className="w-3 h-3 text-blue-200/70 shrink-0" />
+                          <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
                         ) : (
-                          <ChevronRight className="w-3 h-3 text-blue-200/70 shrink-0" />
+                          <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
                         )}
                       </button>
                       {isSubOpen && (
-                        <div className="pl-3 space-y-0.5 border-l border-white/15 ml-2.5">
+                        <div className="pl-3 space-y-0.5 border-l border-slate-200 ml-2.5">
                           {subItems.map((sub) => renderSidebarNode(sub))}
                         </div>
                       )}
@@ -805,21 +805,25 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                     onClick={() => handleSelectNav(item.screen, itemLabel, item.phaseLabel)}
                     className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors text-left ${
                       isActive
-                        ? 'bg-[#2563eb] text-white font-semibold'
-                        : 'text-blue-100/80 hover:text-white hover:bg-white/10'
+                        ? 'bg-[#2563eb] text-white font-semibold shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
                       <ItemIcon
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          isActive ? 'text-white' : 'text-blue-100/75'
+                          isActive ? 'text-white' : 'text-slate-500'
                         }`}
                         strokeWidth={1.75}
                       />
                       <span className="truncate">{itemLabel}</span>
                     </span>
                     {item.phaseLabel && (
-                      <span className="text-[10px] text-blue-200/70 shrink-0 ml-1">
+                      <span
+                        className={`text-[10px] shrink-0 ml-1 ${
+                          isActive ? 'text-blue-100' : 'text-slate-400'
+                        }`}
+                      >
                         {item.phaseLabel}
                       </span>
                     )}
@@ -832,19 +836,19 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => toggleGroup(grp.id)}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs font-semibold text-blue-50/90 hover:bg-white/10 rounded-lg transition-colors text-left"
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100/80 rounded-lg transition-colors text-left"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <GroupIcon
-                        className="w-4 h-4 text-blue-100/85 shrink-0"
+                        className="w-4 h-4 text-[#2563eb] shrink-0"
                         strokeWidth={1.75}
                       />
                       <span className="truncate">{tx(grp.label, groupLabelBn)}</span>
                     </span>
                     {isOpen ? (
-                      <ChevronDown className="w-3.5 h-3.5 text-blue-200/70 shrink-0" />
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     ) : (
-                      <ChevronRight className="w-3.5 h-3.5 text-blue-200/70 shrink-0" />
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     )}
                   </button>
                   {isOpen && (
@@ -861,7 +865,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
 
           return (
             <div key={section.title}>
-              <div className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200/60">
+              <div className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {tx(section.title, sectionLabelBn)}
               </div>
               <div className="space-y-1">{renderedGroups}</div>
@@ -870,9 +874,9 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
         })}
       </nav>
 
-      <div className="p-3 border-t border-white/10 text-xs text-blue-100/80 shrink-0">
-        <div className="truncate font-medium text-white">{resolvedDisplayName}</div>
-        <div className="text-[11px] text-blue-200/70 capitalize mt-0.5 truncate">
+      <div className="p-3 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-600 shrink-0">
+        <div className="truncate font-semibold text-slate-900">{resolvedDisplayName}</div>
+        <div className="text-[11px] text-slate-500 capitalize mt-0.5 truncate">
           {currentEmail} · {isSupportMode ? tx('Super Admin', 'সুপার অ্যাডমিন') : currentRole}
         </div>
       </div>
@@ -889,20 +893,20 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
       {/* Mobile Drawer */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden print:hidden flex">
-          <div className="w-[272px] h-full">{sidebarBody}</div>
-          <div className="flex-1 bg-slate-900/50" onClick={() => setSidebarOpen(false)} />
+          <div className="w-[272px] h-full shadow-xl">{sidebarBody}</div>
+          <div className="flex-1 bg-slate-900/40 backdrop-blur-[1px]" onClick={() => setSidebarOpen(false)} />
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Royal Navy & Blue Gradient Header */}
-        <header className="print:hidden h-16 bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
+        {/* Top Vibrant Royal Blue Header */}
+        <header className="print:hidden h-16 bg-gradient-to-r from-[#1e40af] via-[#1d4ed8] to-[#2563eb] text-white px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 shadow-xs">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-white/90 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+              className="lg:hidden p-2 text-white/95 hover:text-white hover:bg-white/15 rounded-lg transition-colors"
               aria-label={tx('Open menu', 'মেনু খুলুন')}
             >
               <Menu className="w-5 h-5" />
@@ -917,7 +921,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={onExitSupportMode}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#0f1f3d] bg-white hover:bg-blue-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#1e40af] bg-white hover:bg-blue-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">
@@ -1013,7 +1017,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                   setProfileOpen((o) => !o);
                   setNotifOpen(false);
                 }}
-                className="w-9 h-9 rounded-full bg-white text-[#0f1f3d] font-bold text-xs flex items-center justify-center hover:bg-blue-50 transition-colors shrink-0 overflow-hidden"
+                className="w-9 h-9 rounded-full bg-white text-[#1e40af] font-bold text-xs flex items-center justify-center hover:bg-blue-50 transition-colors shrink-0 overflow-hidden"
                 aria-label={tx('Account menu', 'অ্যাকাউন্ট মেনু')}
                 title={resolvedDisplayName}
               >
@@ -1363,7 +1367,7 @@ export const PortalWorkspace: React.FC<PortalWorkspaceProps> = ({
                       className="w-16 h-16 rounded-full object-cover border border-blue-200 bg-white shrink-0"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-full bg-blue-50 border border-blue-200 text-[#0f1f3d] font-bold text-xl flex items-center justify-center shrink-0">
+                    <div className="w-16 h-16 rounded-full bg-blue-50 border border-blue-200 text-[#1e40af] font-bold text-xl flex items-center justify-center shrink-0">
                       {resolvedInitials}
                     </div>
                   )}

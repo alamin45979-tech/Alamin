@@ -1055,7 +1055,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
                             className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0 bg-white"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-[#0f1f3d] font-bold text-[11px] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-[#1e40af] font-bold text-[11px] flex items-center justify-center shrink-0">
                             {rec.name
                               .trim()
                               .split(/\s+/)
@@ -1153,7 +1153,7 @@ export const HrStaffManager: React.FC<HrStaffManagerProps> = ({
                     className="w-14 h-14 rounded-full object-cover border border-slate-200 bg-white shrink-0"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-200 text-[#0f1f3d] font-bold text-base flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-200 text-[#1e40af] font-bold text-base flex items-center justify-center shrink-0">
                     {(formState.name || 'HR')
                       .trim()
                       .split(/\s+/)

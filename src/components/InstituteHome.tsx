@@ -222,7 +222,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
               className="w-20 h-20 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
             />
           ) : (
-            <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-[#0f1f3d] to-[#2563eb] text-white font-bold text-2xl flex items-center justify-center shrink-0 tracking-tight">
+            <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-[#1e40af] to-[#2563eb] text-white font-bold text-2xl flex items-center justify-center shrink-0 tracking-tight">
               {institute.logoInitials}
             </div>
           )}
@@ -256,7 +256,7 @@ export const InstituteHome: React.FC<InstituteHomeProps> = ({
               className="w-14 h-14 rounded-full object-cover border border-blue-200 bg-white shrink-0"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-200 text-[#0f1f3d] font-bold text-base flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-200 text-[#1e40af] font-bold text-base flex items-center justify-center shrink-0">
               {userInitials}
             </div>
           )}

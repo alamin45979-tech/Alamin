@@ -688,7 +688,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
 
       {/* Card 1: Department Mapping */}
       <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
-        <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] rounded-t-xl flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-gradient-to-r from-[#1e40af] to-[#2563eb] rounded-t-xl flex items-center justify-between">
           <h2 className="text-sm font-bold text-white">
             {tx('Department Mapping', 'ডিপার্টমেন্ট ম্যাপিং')}
           </h2>
@@ -762,7 +762,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
       {/* Card 2: Class Serial */}
       <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
         <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
-          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
             {tx('Class Serial', 'শ্রেণির সিরিয়াল')}
           </div>
 
@@ -859,7 +859,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
       {/* Card 3: Class Details Map */}
       <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
         <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
-          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+          <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
             {tx('Class Details Map', 'শ্রেণি বিস্তারিত ম্যাপিং')}
           </div>
 
@@ -1020,7 +1020,7 @@ export const ClassMappingSettings: React.FC<ClassMappingSettingsProps> = ({
       {groupsModalRow && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
           <div className="bg-white border border-[#bfdbfe] rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white flex items-center justify-between">
               <h3 className="text-sm font-bold">
                 {tx('Mapped Class Groups', 'ম্যাপ করা শ্রেণির গ্রুপসমূহ')}
               </h3>

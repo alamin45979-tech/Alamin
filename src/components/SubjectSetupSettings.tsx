@@ -1083,7 +1083,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           <button
             type="submit"
             disabled={mappingCombos.length === 0}
-            className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] hover:opacity-95 disabled:opacity-50 rounded-lg whitespace-nowrap"
+            className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#1e40af] to-[#2563eb] hover:opacity-95 disabled:opacity-50 rounded-lg whitespace-nowrap"
           >
             <Search className="w-3.5 h-3.5" />
             <span>{tx('Search', 'খুঁজুন')}</span>
@@ -1260,7 +1260,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
               <div>
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                   {tx('New Subject', 'নতুন বিষয়')}
                 </div>
                 <span className="ml-3 text-xs font-medium text-slate-600">
@@ -1346,7 +1346,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           {/* Card 3: Current Subjects */}
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Current Subjects', 'বর্তমান বিষয়সমূহ')}
               </div>
 
@@ -1621,7 +1621,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
               <div>
                 <button
                   type="submit"
-                  className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] hover:opacity-95 rounded-lg whitespace-nowrap"
+                  className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 text-xs font-semibold text-white bg-gradient-to-r from-[#1e40af] to-[#2563eb] hover:opacity-95 rounded-lg whitespace-nowrap"
                 >
                   <Search className="w-3.5 h-3.5" />
                   <span>{tx('Search', 'খুঁজুন')}</span>
@@ -1634,7 +1634,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] rounded-t-xl">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Subject Configuration', 'বিষয় কনফিগারেশন')}
                 </div>
                 {searchedCfgFilter && (
@@ -1901,7 +1901,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           {/* Card 3: Current Configuration */}
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Current Configuration', 'বর্তমান কনফিগারেশন')}
               </div>
             </div>
@@ -1974,7 +1974,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc]">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Fourth Subject Assign / Manage', '৪র্থ বিষয় নির্ধারণ ও ব্যবস্থাপনা')}
                 </div>
                 <span className="text-xs font-semibold text-slate-600 font-mono tabular-nums">
@@ -2121,7 +2121,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           {/* Card 3: Assign Subjects to Students */}
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Assign Subjects to Students', 'শিক্ষার্থীদের নির্ধারিত বিষয়সমূহ')}
               </div>
             </div>
@@ -2184,7 +2184,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] rounded-t-xl">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Irregular Subject Assign', 'অনিয়মিত বিষয় নির্ধারণ')}
                 </div>
                 <span className="text-xs font-semibold text-slate-600 font-mono tabular-nums">
@@ -2325,7 +2325,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
 
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Irregular Students', 'অনিয়মিত শিক্ষার্থীবৃন্দ')}
               </div>
             </div>
@@ -2372,7 +2372,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-visible shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] flex flex-wrap items-center justify-between gap-3 bg-[#f8fafc] rounded-t-xl">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                   {tx('Irregular Subject Update', 'অনিয়মিত বিষয় আপডেট')}
                 </div>
                 <span className="text-xs font-semibold text-slate-600 font-mono tabular-nums">
@@ -2542,7 +2542,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
 
           <section className="bg-white border border-[#bfdbfe] rounded-xl overflow-hidden shadow-xs">
             <div className="px-5 py-3.5 border-b border-[#dbeafe] bg-[#f8fafc]">
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white text-xs font-bold">
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-md bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white text-xs font-bold">
                 {tx('Irregular Students', 'অনিয়মিত শিক্ষার্থীবৃন্দ')}
               </div>
             </div>
@@ -2585,7 +2585,7 @@ export const SubjectSetupSettings: React.FC<SubjectSetupSettingsProps> = ({
       {copyModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
           <div className="bg-white border border-[#bfdbfe] rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
-            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0f1f3d] to-[#2563eb] text-white flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#1e40af] to-[#2563eb] text-white flex items-center justify-between">
               <h3 className="text-sm font-bold">
                 {tx('Copy Subject Configuration', 'বিষয় কনফিগারেশন কপি করুন')}
               </h3>

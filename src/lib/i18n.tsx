@@ -81,7 +81,7 @@ export const LanguageToggle: React.FC<{
           type="button"
           onClick={() => setLang('en')}
           className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            lang === 'en' ? 'bg-white text-[#0f1f3d]' : 'text-white/90 hover:text-white'
+            lang === 'en' ? 'bg-white text-[#1e40af]' : 'text-white/90 hover:text-white'
           }`}
         >
           EN
@@ -90,7 +90,7 @@ export const LanguageToggle: React.FC<{
           type="button"
           onClick={() => setLang('bn')}
           className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            lang === 'bn' ? 'bg-white text-[#0f1f3d]' : 'text-white/90 hover:text-white'
+            lang === 'bn' ? 'bg-white text-[#1e40af]' : 'text-white/90 hover:text-white'
           }`}
         >
           বাংলা
