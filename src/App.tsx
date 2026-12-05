@@ -136,7 +136,12 @@ function PortalApp() {
   );
 
   useEffect(() => {
+    const fallbackTimer = window.setTimeout(() => {
+      setAuthReady(true);
+    }, 3500);
+
     const unsub = onAuthStateChanged(auth, async (user) => {
+      window.clearTimeout(fallbackTimer);
       setCurrentUser(user);
       setAuthError(null);
       if (user) {
@@ -160,7 +165,10 @@ function PortalApp() {
         setAuthReady(true);
       }
     });
-    return () => unsub();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsub();
+    };
   }, [syncSignedInUser]);
 
   const handleGoogleLogin = async () => {
